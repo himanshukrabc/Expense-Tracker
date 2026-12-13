@@ -1,6 +1,6 @@
-# Expense Tracker — step 1
+# Expense Tracker — sample-message prototype
 
-Native Android starter using Kotlin and Jetpack Compose. This stage displays a welcome screen; SMS parsing, local storage, and SMS permissions are not implemented yet.
+Native Android app using Kotlin, Jetpack Compose, and Room. Paste an INR banking SMS, preview the parsed transaction, save it, and inspect local transaction history. Inbox permissions are not requested.
 
 ## Open and run
 
@@ -12,7 +12,7 @@ Native Android starter using Kotlin and Jetpack Compose. This stage displays a w
 6. In **Tools → Device Manager**, create a phone emulator with an API 36 system image. On Apple Silicon, choose an ARM64 image.
 7. Select the `app` configuration and your emulator, then click Run.
 
-Expected result: a screen titled **Expense Tracker** showing **Project setup complete**. Rotate the emulator and reopen the app; the screen should still render normally.
+Expected result: **Expense Tracker**, money-in/out totals, and a sample-message input. Use the steps below to test it.
 
 Alternatively, connect an Android 8.0+ phone with USB debugging enabled, approve its debugging prompt, select the phone, and click Run.
 
@@ -39,18 +39,51 @@ git commit -m "Create Android Compose starter"
 
 The ignore file excludes SDK paths, build output, and IDE-specific files. No signing keys or machine-specific SDK paths are included.
 
-## Next milestone
-
-Add a plain Kotlin SMS parser, parser fixtures, Room storage, and a screen to paste sample messages. Connect inbox access only after the sample-message workflow works.
-
 ## Setup on this Mac
 
 Android Studio is installed in `/Applications/Android Studio.app`. Local SDK and JDK 17 installations are stored in the chat workspace's `work/android-sdk` and `work/jdk17` directories. Keep `work/` while using this setup. Machine-specific project settings point to these installations and are ignored by Git.
 
 Run `./dev-build.sh` from this directory to build and lint with the configured tools. This helper is specific to the current workspace; use the standard setup above when moving the project to another computer.
 
-## Verification
 
-Debug build and Android lint succeeded. Lint has five warnings (dependency/tool updates, backup rules, missing app icon) and no errors. The APK was installed and launched successfully on ExpenseTracker_API36. The welcome screen was checked through its UI hierarchy and screenshot.
+## Try the sample-message workflow
 
-Android Studio was opened with the project; its initial UI setup could not be inspected because the desktop UI tool timed out.
+1. Tap **Debit** to fill a synthetic INR 500 bank alert. Tap **Parse message**.
+2. Confirm money out, INR 500, account suffix 1234, and the reference. The INR 12,000 available balance must not become an expense.
+3. Tap **Save transaction**. Money out becomes INR 500 and history shows one entry.
+4. Tap Save again: the app reports an existing transaction; totals remain unchanged. Whitespace/case variants are also duplicates.
+5. Try **Credit**, parse, and save: money in becomes INR 25,000.
+6. Try **OTP**: it is ignored and has no Save action.
+7. Paste a pending, failed, refunded, or ambiguous multi-amount message: it needs review and does not enter totals.
+8. Reopen the app: saved history and totals persist. Dates shown are recording dates, not extracted bank transaction dates.
+9. Use **View message** to inspect source evidence. **Delete** asks for confirmation and updates totals.
+
+## Architecture
+
+- `parser/SmsParser.kt`: Android-independent, deterministic INR parser; explicit success/ignored/review outcomes, integer paise, normalized message fingerprint.
+- `data/ExpenseDatabase.kt`: Room schema with a unique message fingerprint and insert-ignore duplicate protection. Schema snapshots are committed under `app/schemas`.
+- `ui/TrackerViewModel.kt`: asynchronous saving/deletion and observable Room history.
+- `ui/TrackerScreen.kt`: sample input, extraction preview, summary cards, history, source-message details, and deletion.
+
+## Verification commands
+
+```sh
+./dev-build.sh :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+./dev-build.sh :app:connectedDebugAndroidTest
+```
+
+Run connected tests only on a disposable emulator: the workflow test clears the app's transaction history at the start and end. It checks parsing, save, duplicate rejection, and history after Activity recreation. Parser tests cover amount precision, grouping, balance filtering, OTPs, unsupported states, ambiguity, and fingerprints.
+
+## Prototype limits
+
+This is a sample-message prototype, not a complete bank ledger. Only supported INR wording is parsed. Review extracted fields before saving; sender names are not authenticated. Duplicate detection identifies identical normalized messages, not separate alerts for the same real-world payment. Transfers between owned accounts, card repayment reconciliation, refunds, categorization, and statement reconciliation are future work.
+
+Room currently uses standard app-private storage, **without database-level encryption**. Android backup is disabled. There are no SMS or internet permissions, no cloud processing, and no analytics. Use anonymized messages until database encryption and retention controls are added before connecting a real inbox.
+
+## Verified for this milestone
+
+- 28 parser unit tests passed.
+- Emulator workflow test passed: parse, save, duplicate rejection, and history after Activity recreation.
+- Debug build and lint passed (16 warnings, no errors).
+- Manually saved the synthetic Fresh Mart INR 500 debit in the embedded emulator, force-stopped the app, and relaunched it. The screen still showed one saved transaction and INR 500 money out.
+- The emulator preview contains that one synthetic transaction for exploration.

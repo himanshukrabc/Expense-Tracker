@@ -1,0 +1,56 @@
+package com.example.expensetracker.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.expensetracker.data.ExpenseDatabase
+import com.example.expensetracker.data.TransactionEntity
+import com.example.expensetracker.parser.ParseResult
+import com.example.expensetracker.parser.SmsParser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class TrackerViewModel(application: Application) : AndroidViewModel(application) {
+    private val dao = ExpenseDatabase.get(application).transactions()
+    val transactions = dao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    var result by mutableStateOf<ParseResult?>(null)
+        private set
+    var notice by mutableStateOf<String?>(null)
+        private set
+    var saving by mutableStateOf(false)
+        private set
+
+    fun resetPreview() { result = null; notice = null }
+    fun parse(message: String) { result = SmsParser.parse(message); notice = null }
+    fun save(message: String) {
+        // Parse again so the saved amount always corresponds to the current input.
+        val parsed = (SmsParser.parse(message) as? ParseResult.Success)?.transaction ?: return
+        if (saving) return
+        saving = true
+        viewModelScope.launch {
+            try {
+                val id = dao.insert(TransactionEntity(
+                    amountMinor = parsed.amountMinor, direction = parsed.direction.name,
+                    merchant = parsed.merchant, accountSuffix = parsed.accountSuffix,
+                    reference = parsed.reference, messageHash = parsed.messageHash,
+                    originalMessage = message.trim(),
+                ))
+                notice = if (id == -1L) "Already saved. Your totals have not changed." else "Transaction saved on this device."
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { notice = "Could not save. Please try again."
+            } finally { saving = false }
+        }
+    }
+    fun delete(transaction: TransactionEntity) {
+        viewModelScope.launch {
+            try { dao.delete(transaction); notice = "Transaction deleted."
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { notice = "Could not delete. Please try again." }
+        }
+    }
+}
