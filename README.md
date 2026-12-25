@@ -87,3 +87,21 @@ Room currently uses standard app-private storage, **without database-level encry
 - Debug build and lint passed (16 warnings, no errors).
 - Manually saved the synthetic Fresh Mart INR 500 debit in the embedded emulator, force-stopped the app, and relaunched it. The screen still showed one saved transaction and INR 500 money out.
 - The emulator preview contains that one synthetic transaction for exploration.
+
+## SMS import and review
+
+Enable SMS access in the app, continue through its explanation, then grant Android's SMS permission. Live capture is opt-in and can be stopped in the app. Import last 30 days runs a unique WorkManager job; financial alerts go into review before affecting totals. OTPs and nonfinancial messages are ignored. Repeating import keeps resolved alerts resolved. Multipart live SMS are combined before processing. Permissions are checked again by background workers.
+
+Review each alert, correct its INR amount and direction, then confirm or dismiss it. Mark own-account transfers and card repayments as Transfer (excluded). For a full reversal, exclude the original and dismiss its reversal alert. Mark completed incoming refunds as Refund; refunds reduce money out instead of inflating income. Saved entries expose Count, Exclude, and Refund under View message so mistakes can be corrected.
+
+Duplicate protection covers source-message identity and matching references with the same account, direction, and amount. Alerts without shared references require manual review; no fuzzy auto-merging is performed. Transfer pairing and refund-to-purchase linking are not automatic yet. Sender IDs are not authenticated.
+
+Database version 2 includes a nondestructive migration and a persistent SMS review table. Both history and review are currently stored without database-level encryption. Use synthetic emulator messages while testing. Publishing an SMS-reading app on Google Play requires the applicable money-management permission declaration and review.
+
+Emulator test: enable SMS capture in the app, then run `adb emu sms send 12345 "INR 700 debited from A/c XX1234. Ref TEST700123."`. The alert should appear in review and leave totals unchanged until confirmed. Stop capture, send a different alert, and verify it is not collected live. Import history to collect financial alerts missed while capture was disabled.
+
+## Verified for SMS integration
+
+The clean temporary checkout builds successfully, all 28 parser tests pass, lint has no errors, and all three SMS instrumentation tests pass (schema migration, idempotent staging with live/inbox timestamp skew, repeated historical import). A synthetic emulator SMS reached review without changing saved transactions. With capture disabled, a new synthetic alert was not staged. Existing saved history was preserved.
+
+Automatic transfer pairing and refund-to-original linking remain future work; the current implementation provides explicit review and treatment controls. The build was validated in `/private/tmp/expense-tracker-validation` because existing workspace build caches were blocking file reads.

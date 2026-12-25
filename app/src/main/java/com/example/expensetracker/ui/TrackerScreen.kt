@@ -63,13 +63,15 @@ fun money(amountMinor: Long): String = NumberFormat.getCurrencyInstance(Locale.f
 
 @Composable
 fun TrackerScreen(model: TrackerViewModel) {
+    val review by model.review.collectAsStateWithLifecycle()
     val transactions by model.transactions.collectAsStateWithLifecycle()
     var message by rememberSaveable { mutableStateOf("") }
     var expandedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     // BigDecimal prevents overflow when summing many individually valid amounts.
-    val incoming = transactions.filter { it.direction == Direction.IN.name }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
-    val outgoing = transactions.filter { it.direction == Direction.OUT.name }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
+    val incoming = transactions.filter { it.direction == Direction.IN.name && it.treatment == "NORMAL" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
+    val outgoing = transactions.filter { it.direction == Direction.OUT.name && it.treatment == "NORMAL" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
+    val refunds = transactions.filter { it.treatment == "REFUND" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).apply { currency = Currency.getInstance("INR") }
     MaterialTheme(colorScheme = lightColorScheme(primary = Teal, background = Paper, surface = Color.White, onSurface = Ink, onBackground = Ink)) {
         Scaffold(containerColor = Paper) { insets ->
@@ -88,10 +90,14 @@ fun TrackerScreen(model: TrackerViewModel) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SummaryCard("Money in", currencyFormat.format(incoming), Teal, Modifier.weight(1f).testTag("moneyIn"))
-                        SummaryCard("Money out", currencyFormat.format(outgoing), Coral, Modifier.weight(1f).testTag("moneyOut"))
+                        SummaryCard("Money out", currencyFormat.format(outgoing - refunds), Coral, Modifier.weight(1f).testTag("moneyOut"))
                     }
                     Text("All saved transactions · INR", modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall)
                 }
+                item { SmsControls() }
+                model.notice?.let { text -> item { Text(text) } }
+                item { Text("SMS review · ${review.size} waiting", style = MaterialTheme.typography.titleLarge) }
+                items(review, key = { "review-${it.key}" }) { ReviewCard(it, model) }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,10 +155,11 @@ fun TrackerScreen(model: TrackerViewModel) {
                 items(transactions, key = { it.id }) { transaction ->
                     TransactionCard(transaction, expandedId == transaction.id,
                         onDetails = { expandedId = if (expandedId == transaction.id) null else transaction.id },
-                        onDelete = { deleteId = transaction.id })
+                        onDelete = { deleteId = transaction.id },
+                        onTreatment = { model.treatment(transaction.id, it) })
                 }
                 item {
-                    Text("Sample-message mode · No inbox access\nMessages stay in this app’s local storage. Transfers, card repayments, and refunds are not reconciled yet.",
+                    Text("SMS alerts enter review before counting. Money out is net of confirmed refunds. Mark both sides of own-account transfers as excluded.",
                         style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = 0.7f))
                     Spacer(Modifier.height(12.dp))
                 }
@@ -186,7 +193,7 @@ private fun ResultNote(title: String, reason: String) {
 }
 
 @Composable
-private fun TransactionCard(t: TransactionEntity, expanded: Boolean, onDetails: () -> Unit, onDelete: () -> Unit) {
+private fun TransactionCard(t: TransactionEntity, expanded: Boolean, onDetails: () -> Unit, onDelete: () -> Unit, onTreatment: (String) -> Unit) {
     val incoming = t.direction == Direction.IN.name
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -201,7 +208,15 @@ private fun TransactionCard(t: TransactionEntity, expanded: Boolean, onDetails: 
                 TextButton(onClick = onDetails) { Text(if (expanded) "Hide message" else "View message") }
                 TextButton(onClick = onDelete) { Text("Delete", color = Coral) }
             }
+            Text("Treatment: ${t.treatment.lowercase()}", style = MaterialTheme.typography.bodySmall)
             if (expanded) {
+                Row {
+                    TextButton(onClick = { onTreatment("NORMAL") }) { Text("Count") }
+                    TextButton(onClick = { onTreatment("EXCLUDED") }) { Text("Exclude") }
+                    if (incoming) TextButton(onClick = { onTreatment("REFUND") }) { Text("Refund") }
+                }
+                Text("Exclude own transfers and card repayments. For a full reversal, exclude both original and reversal. Refund reduces spending, not income.", style = MaterialTheme.typography.bodySmall)
+
                 HorizontalDivider()
                 t.accountSuffix?.let { Text("Account ending $it", style = MaterialTheme.typography.bodySmall) }
                 t.reference?.let { Text("Reference $it", style = MaterialTheme.typography.bodySmall) }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 
 class TrackerViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = ExpenseDatabase.get(application).transactions()
+    val review = dao.observeReview().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val transactions = dao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     var result by mutableStateOf<ParseResult?>(null)
         private set
@@ -25,6 +26,25 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     var saving by mutableStateOf(false)
         private set
 
+    fun treatment(id: Long, value: String) { viewModelScope.launch { dao.setTreatment(id, value) } }
+    fun dismiss(key: String) { viewModelScope.launch { dao.resolve(key) } }
+    fun approve(item: com.example.expensetracker.data.SmsReview, amount: String, direction: String, treatment: String) {
+        val minor = try { java.math.BigDecimal(amount).movePointRight(2).longValueExact().also { require(it > 0) } }
+            catch (_: Exception) { notice = "Enter a positive INR amount with at most two decimals."; return }
+        viewModelScope.launch {
+            val parsed = (SmsParser.parse(item.body) as? ParseResult.Success)?.transaction
+            val duplicate = dao.snapshot().any { existing ->
+                parsed != null && existing.reference != null && existing.reference == parsed.reference &&
+                    existing.accountSuffix == parsed.accountSuffix && existing.amountMinor == minor && existing.direction == direction
+            }
+            if (duplicate) { notice = "Matching reference already saved. Dismiss this alert if it is a duplicate."; return@launch }
+            dao.insert(TransactionEntity(amountMinor = minor, direction = direction, merchant = parsed?.merchant,
+                accountSuffix = parsed?.accountSuffix, reference = parsed?.reference,
+                messageHash = item.key, originalMessage = item.body,
+                recordedAt = item.receivedAt, treatment = treatment))
+            dao.resolve(item.key)
+        }
+    }
     fun resetPreview() { result = null; notice = null }
     fun parse(message: String) { result = SmsParser.parse(message); notice = null }
     fun save(message: String) {
