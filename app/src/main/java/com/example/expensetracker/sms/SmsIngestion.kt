@@ -12,6 +12,7 @@ import androidx.room.withTransaction
 import com.example.expensetracker.data.*
 import com.example.expensetracker.parser.*
 import java.security.MessageDigest
+import kotlinx.coroutines.flow.first
 
 object SmsIngestion {
     fun enabled(context: Context) = context.getSharedPreferences("sms", Context.MODE_PRIVATE).getBoolean("enabled", false)
@@ -30,7 +31,22 @@ object SmsIngestion {
             val parsed = (result as? ParseResult.Success)?.transaction
             // Broadcast timestamps and inbox insertion timestamps can differ slightly.
             // Only fold identical alerts with a reference; ambiguous alerts remain reviewable.
-            if (parsed?.reference == null || db.transactions().nearbyReview(sender, body, date) == null) {
+            val nearby = db.transactions().nearbyReview(sender, body, date)
+            if (nearby != null && (parsed == null || db.transactions().reviewByKey(nearby)?.resolved == true)) return@withTransaction
+            if (parsed != null) {
+                val duplicate = db.transactions().snapshot().any {
+                    it.messageHash == key || (parsed.reference != null && it.reference == parsed.reference &&
+                        it.accountSuffix == parsed.accountSuffix && it.amountMinor == parsed.amountMinor && it.direction == parsed.direction.name)
+                }
+                if (!duplicate) db.transactions().insert(TransactionEntity(
+                    amountMinor = parsed.amountMinor, direction = parsed.direction.name,
+                    merchant = parsed.merchant, accountSuffix = parsed.accountSuffix,
+                    reference = parsed.reference, messageHash = key, originalMessage = body,
+                    recordedAt = date, tag = com.example.expensetracker.ui.TagDefaults.suggest(body)))
+                db.transactions().stage(SmsReview(key, body, sender, date, "Imported", resolved = true))
+                db.transactions().resolve(key)
+                nearby?.let { db.transactions().resolve(it) }
+            } else {
                 db.transactions().stage(SmsReview(key, body, sender, date, reason))
             }
         }
@@ -64,15 +80,23 @@ class ImportSmsWorker(context: Context, params: WorkerParameters) : CoroutineWor
         if (!SmsIngestion.permission(applicationContext, Manifest.permission.READ_SMS)) return Result.failure()
         val since = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
         return try {
+            val dao = ExpenseDatabase.get(applicationContext).transactions()
+            val before = dao.snapshot().size
+            val unresolvedBefore = dao.observeReview().first().size
+            var scanned = 0
             applicationContext.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI,
                 arrayOf(Telephony.Sms.BODY, Telephony.Sms.ADDRESS, Telephony.Sms.DATE),
                 "date >= ?", arrayOf(since.toString()), "date ASC")?.use { cursor ->
                 while(cursor.moveToNext()) {
                     if (isStopped) return Result.success()
+                    scanned++
                     SmsIngestion.stage(applicationContext, cursor.getString(0).orEmpty(), cursor.getString(1).orEmpty(), cursor.getLong(2))
                 }
             }
-            applicationContext.getSharedPreferences("sms", Context.MODE_PRIVATE).edit().putLong("lastImport", System.currentTimeMillis()).apply()
+            val imported = dao.snapshot().size - before
+            val unresolved = dao.observeReview().first().size - unresolvedBefore
+            applicationContext.getSharedPreferences("sms", Context.MODE_PRIVATE).edit().putLong("lastImport", System.currentTimeMillis())
+                .putString("summary", "$imported imported · $unresolved unresolved · ${scanned - imported - unresolved} skipped").apply()
             Result.success()
         } catch (_: SecurityException) { Result.failure() }
     }

@@ -17,6 +17,13 @@ import kotlinx.coroutines.launch
 
 class TrackerViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = ExpenseDatabase.get(application).transactions()
+    val tags = dao.observeTags().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun setTag(id: Long, raw: String) {
+        val cleaned = raw.trim().take(40)
+        val name = TagDefaults.standard.firstOrNull { it.equals(cleaned, true) } ?: cleaned
+        if (name.isBlank()) return
+        viewModelScope.launch { dao.addTag(com.example.expensetracker.data.TagEntity(name)); dao.setTag(id, name) }
+    }
     val review = dao.observeReview().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val transactions = dao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     var result by mutableStateOf<ParseResult?>(null)
@@ -58,7 +65,7 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
                     amountMinor = parsed.amountMinor, direction = parsed.direction.name,
                     merchant = parsed.merchant, accountSuffix = parsed.accountSuffix,
                     reference = parsed.reference, messageHash = parsed.messageHash,
-                    originalMessage = message.trim(),
+                    originalMessage = message.trim(), tag = TagDefaults.suggest(message),
                 ))
                 notice = if (id == -1L) "Already saved. Your totals have not changed." else "Transaction saved on this device."
             } catch (e: CancellationException) { throw e

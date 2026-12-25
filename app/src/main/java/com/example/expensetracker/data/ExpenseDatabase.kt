@@ -25,6 +25,7 @@ data class TransactionEntity(
     val messageHash: String,
     val originalMessage: String,
     @androidx.room.ColumnInfo(defaultValue = "'NORMAL'") val treatment: String = "NORMAL",
+    @androidx.room.ColumnInfo(defaultValue = "'Uncategorized'") val tag: String = "Uncategorized",
     val recordedAt: Long = System.currentTimeMillis(),
 )
 
@@ -37,6 +38,9 @@ data class SmsReview(
     val reason: String,
     val resolved: Boolean = false,
 )
+
+@Entity(tableName = "tags")
+data class TagEntity(@PrimaryKey val name: String)
 
 @Dao
 interface TransactionDao {
@@ -52,17 +56,25 @@ interface TransactionDao {
     suspend fun stage(message: SmsReview): Long
     @Query("SELECT `key` FROM sms_review WHERE sender = :sender AND body = :body AND receivedAt BETWEEN (:date - 60000) AND (:date + 60000) LIMIT 1")
     suspend fun nearbyReview(sender: String, body: String, date: Long): String?
+    @Query("SELECT * FROM sms_review WHERE `key` = :key LIMIT 1")
+    suspend fun reviewByKey(key: String): SmsReview?
     @Query("UPDATE sms_review SET resolved = 1 WHERE `key` = :key")
     suspend fun resolve(key: String)
     @Query("UPDATE transactions SET treatment = :treatment WHERE id = :id")
     suspend fun setTreatment(id: Long, treatment: String)
     @Query("SELECT * FROM transactions")
     suspend fun snapshot(): List<TransactionEntity>
+    @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE")
+    fun observeTags(): Flow<List<TagEntity>>
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addTag(tag: TagEntity)
+    @Query("UPDATE transactions SET tag = :tag WHERE id = :id")
+    suspend fun setTag(id: Long, tag: String)
     @Delete
     suspend fun delete(transaction: TransactionEntity)
 }
 
-@Database(entities = [TransactionEntity::class, SmsReview::class], version = 2, exportSchema = true)
+@Database(entities = [TransactionEntity::class, SmsReview::class, TagEntity::class], version = 3, exportSchema = true)
 abstract class ExpenseDatabase : RoomDatabase() {
     abstract fun transactions(): TransactionDao
 
@@ -74,10 +86,16 @@ abstract class ExpenseDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN tag TEXT NOT NULL DEFAULT 'Uncategorized'")
+                db.execSQL("CREATE TABLE IF NOT EXISTS tags (name TEXT NOT NULL PRIMARY KEY)")
+            }
+        }
         @Volatile private var instance: ExpenseDatabase? = null
         fun get(context: Context): ExpenseDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ExpenseDatabase::class.java, "expenses.db")
-                .addMigrations(MIGRATION_1_2).build().also { instance = it }
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }

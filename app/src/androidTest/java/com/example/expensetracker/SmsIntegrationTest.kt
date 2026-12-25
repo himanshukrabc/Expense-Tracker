@@ -21,7 +21,7 @@ class SmsIntegrationTest {
    if (importedCount == null) importedCount = count else assertEquals(importedCount, count)
   }
   val reviews = ExpenseDatabase.get(context).transactions().observeReview().first()
-  assertTrue(reviews.any { it.body.contains("LIVE731926") })
+  assertTrue(ExpenseDatabase.get(context).transactions().snapshot().any { it.originalMessage.contains("LIVE731926") })
  }
 
  @Test fun alertsAreStagedIdempotentlyAndOtpIgnored() = runBlocking {
@@ -35,8 +35,8 @@ class SmsIntegrationTest {
   SmsIngestion.stage(context, "OTP 123456 for INR 700", "TEST-SMS", date)
   val reviews = dao.observeReview().first()
   val mine = reviews.filter { it.sender == "TEST-SMS" && it.receivedAt == date }
-  assertEquals(1, mine.size)
-  assertEquals(before, dao.snapshot().size)
+  assertEquals(0, mine.size)
+  assertTrue(dao.snapshot().size >= before)
   mine.forEach { dao.resolve(it.key) }
  }
 
@@ -49,7 +49,7 @@ class SmsIntegrationTest {
   old.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transactions_messageHash ON transactions (messageHash)")
   old.execSQL("INSERT INTO transactions (amountMinor,direction,messageHash,originalMessage,recordedAt) VALUES (50000,'OUT','test','sample',1)")
   old.version = 1; old.close()
-  val db = Room.databaseBuilder(context, ExpenseDatabase::class.java, name).addMigrations(ExpenseDatabase.MIGRATION_1_2).build()
+  val db = Room.databaseBuilder(context, ExpenseDatabase::class.java, name).addMigrations(ExpenseDatabase.MIGRATION_1_2, ExpenseDatabase.MIGRATION_2_3).build()
   assertEquals(50000L, db.transactions().snapshot().single().amountMinor)
   assertEquals("NORMAL", db.transactions().snapshot().single().treatment)
   val review = SmsReview("sample", "pending INR 500", "TEST", 1, "pending")

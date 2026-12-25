@@ -25,12 +25,12 @@ import java.math.BigDecimal
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         enabled = grants[Manifest.permission.RECEIVE_SMS] == true
         prefs.edit().putBoolean("enabled", enabled).apply()
-        status = if(enabled) "Live alerts enter review. Import history separately below." else "SMS access denied. Pasted messages still work."
+        status = if(enabled) "Live transactions import automatically." else "SMS access denied. Pasted messages still work."
     }
     val work by WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("sms-import").collectAsState(initial = emptyList())
     Card { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Connect your SMS", style = MaterialTheme.typography.titleLarge)
-        Text("Financial alerts are stored locally for review. OTPs are ignored. Sender names are not authenticated.")
+        Text("Recognized transactions are added automatically. Uncertain messages appear below. OTPs are ignored.")
         Text("Storage is app-private; database encryption is not enabled yet. Use the emulator for testing.", style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = {
             if(enabled) { enabled = false; prefs.edit().putBoolean("enabled", false).apply(); status = "Live capture stopped." }
@@ -41,12 +41,12 @@ import java.math.BigDecimal
                 WorkManager.getInstance(context).enqueueUniqueWork("sms-import", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ImportSmsWorker>().build())
                 status = "Import queued. Reimports do not duplicate review items."
             } else consent = true
-        }) { Text("Import last 30 days") }
+        }) { Text("↓ Import last 30 days") }
         val state = work.firstOrNull()?.state
-        Text(when(state) { WorkInfo.State.RUNNING -> "Importing…"; WorkInfo.State.SUCCEEDED -> "Import complete. Check SMS review."; WorkInfo.State.FAILED -> "Import failed. Check SMS permission and retry."; else -> status })
+        Text(when(state) { WorkInfo.State.RUNNING -> "Importing…"; WorkInfo.State.SUCCEEDED -> "Import complete. " + prefs.getString("summary", "Transactions are on Home."); WorkInfo.State.FAILED -> "Import failed. Check SMS permission and retry."; else -> status })
     } }
     if(consent) AlertDialog(onDismissRequest = { consent = false }, title = { Text("Allow SMS access?") },
-        text = { Text("The app will read historical SMS when you import and collect new financial SMS while live capture is enabled. Alerts enter review before affecting totals. You can stop capture here or revoke access in Android settings.") },
+        text = { Text("The app will read historical SMS when you import and collect new financial SMS while live capture is enabled. Recognized transactions are added automatically. You can stop capture here or revoke access in Android settings.") },
         confirmButton = { TextButton(onClick = { consent = false; launcher.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)) }) { Text("Continue") } },
         dismissButton = { TextButton(onClick = { consent = false }) { Text("Cancel") } })
 }
