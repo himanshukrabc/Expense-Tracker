@@ -80,7 +80,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  val rows = all.filter { transactionDate(it) >= start && transactionDate(it) < end }
  val summary = totals(rows)
  val investment = rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag == "Investment" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
- val tags = (TagDefaults.standard + custom.map { it.name } + all.map { it.tag }).distinct()
+ val tags = (custom.map { it.name } + all.map { it.tag }).distinct()
  LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
   item {
    Text(if(analytics) "Analytics" else "Home", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
@@ -139,9 +139,9 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  all.firstOrNull { it.id == editId }?.let { t ->
   var chosen by remember(t.id) { mutableStateOf(t.tag) }
   var selectedTreatment by remember(t.id) { mutableStateOf(t.treatment) }
-  var newTag by remember(t.id) { mutableStateOf("") }
   AlertDialog(onDismissRequest = { editId = null }, title = { Text("Transaction details") },
    text = { LazyColumn(modifier = Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    item { CategorySearch(chosen, tags) { chosen = it } }
     item { Text("${t.merchant ?: "Payment"} · ${money(t.amountMinor)}"); Text("${transactionDate(t)} · ${t.direction.lowercase()}") }
     item { Text("Treatment")
      Row {
@@ -150,10 +150,9 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
       if(t.direction == "IN") TextButton(onClick = { selectedTreatment = "REFUND" }) { Text(if(selectedTreatment == "REFUND") "✓ Refund" else "Refund") }
      }
     }
-    items(tags) { tag -> TextButton(onClick = { chosen = tag; newTag = "" }) { Text(if(chosen == tag && newTag.isBlank()) "✓ $tag" else tag) } }
-    item { OutlinedTextField(newTag, { newTag = it.take(40) }, label = { Text("Create a category") }); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
+    item { HorizontalDivider(); Text(if(t.originalMessage == "Added manually") "Entry source" else "Original SMS", style = MaterialTheme.typography.titleSmall); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
    } },
-   confirmButton = { TextButton(onClick = { model.setTag(t.id, newTag.ifBlank { chosen }); model.treatment(t.id, selectedTreatment); editId = null }) { Text("Save tag") } },
+   confirmButton = { TextButton(onClick = { model.setTag(t.id, chosen); model.treatment(t.id, selectedTreatment); editId = null }) { Text("Save tag") } },
    dismissButton = { TextButton(onClick = { editId = null }) { Text("Cancel") } })
  }
 }

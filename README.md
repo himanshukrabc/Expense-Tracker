@@ -45,3 +45,7 @@ Unit tests cover parser edge cases, period boundaries, refunds, transfer exclusi
 ## Manual transactions
 
 In Import, use Add transaction manually for cash payments or missing transactions. Enter a positive INR amount (at most two decimals), money in/out, merchant/description, transaction date, and a standard or custom category. Date defaults to today. Each manual entry has its own identity, is saved locally, and contributes to Home and Analytics for its chosen calendar period. Original evidence is labeled Added manually.
+
+## Searchable category picker
+
+Category selection appears first in transaction details and manual entry. Food, Entertainment, Bills, and Investment are the four starting choices, followed by categories previously used/saved in the app. Search is case-insensitive. Selecting a match reuses it; Add uses your search text as a new category, persisted when the transaction is saved. Original SMS evidence is explicitly labeled and separated from category controls.

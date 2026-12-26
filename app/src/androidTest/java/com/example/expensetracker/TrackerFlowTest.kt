@@ -8,13 +8,14 @@ class TrackerFlowTest {
  @Test fun customTagCanBeSavedFromTransaction() {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
   val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
+  val categoryName="Hobby ${System.currentTimeMillis()}"
   val id=kotlinx.coroutines.runBlocking { dao.insert(com.example.expensetracker.data.TransactionEntity(amountMinor=1000,direction="OUT",merchant="Tag editor test",accountSuffix=null,reference=null,messageHash="tag-editor-${System.currentTimeMillis()}",originalMessage="Synthetic tag editor test")) }
   compose.waitUntil(5000) { compose.onAllNodes(hasText("Tag editor test")).fetchSemanticsNodes().isNotEmpty() }
   compose.onNodeWithText("Tag editor test").performClick()
-  compose.onAllNodes(hasScrollToIndexAction()).onLast().performScrollToNode(hasText("Create a category"))
-  compose.onNodeWithText("Create a category").performTextInput("Books")
+  compose.onNodeWithTag("categorySearch").performTextInput(categoryName)
+  compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
   compose.onNodeWithText("Save tag").performClick()
-  compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.tag=="Books" } }
+  compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.tag==categoryName } }
   kotlinx.coroutines.runBlocking { dao.delete(dao.snapshot().first { it.id==id }) }
  }
  @Test fun manualFormSavesAmountDateAndCategory() {
@@ -25,12 +26,13 @@ class TrackerFlowTest {
   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
   compose.onNodeWithTag("manualAmount").performTextInput("125.50")
   compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
-  compose.onNodeWithTag("manualCategory").performScrollTo().performTextReplacement("Books")
+  compose.onNodeWithTag("categorySearch").performScrollTo().performTextInput("Food")
+  compose.onNodeWithText("Food",useUnmergedTree=true).performScrollTo().performClick()
   compose.onNodeWithTag("manualSave").performScrollTo().performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().any { it.merchant==name } } }
   val row=kotlinx.coroutines.runBlocking { dao.snapshot().single { it.merchant==name } }
   org.junit.Assert.assertEquals(12550L,row.amountMinor)
-  org.junit.Assert.assertEquals("Books",row.tag)
+  org.junit.Assert.assertEquals("Food",row.tag)
   org.junit.Assert.assertEquals(java.time.LocalDate.now(),com.example.expensetracker.ui.transactionDate(row))
   kotlinx.coroutines.runBlocking { dao.delete(row) }
  }
