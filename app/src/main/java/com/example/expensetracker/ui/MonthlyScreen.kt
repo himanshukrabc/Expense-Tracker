@@ -79,6 +79,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  val end = periodEnd(start, if(analytics) period else Period.Month)
  val rows = all.filter { transactionDate(it) >= start && transactionDate(it) < end }
  val summary = totals(rows)
+ val investment = rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag == "Investment" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
  val tags = (TagDefaults.standard + custom.map { it.name } + all.map { it.tag }).distinct()
  LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
   item {
@@ -93,11 +94,10 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    Text(start.format(DateTimeFormatter.ofPattern(if(!analytics || period == Period.Month) "MMM yyyy" else if(period == Period.Year) "yyyy" else "dd MMM yyyy")), Modifier.padding(top = 12.dp))
    TextButton(onClick = { dateText = end.toString() }) { Text("Next ›") }
   } }
-  item { Card { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-   Text("Income  ${formatted(summary.income)}")
-   Text("Spending  ${formatted(summary.spending)}", style = MaterialTheme.typography.headlineSmall)
-   Text("Savings & investment  ${formatted(summary.allocations)}")
-   Text("Net cash flow  ${formatted(summary.income - summary.spending - summary.allocations)}")
+  item { Card(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+   Text("Inflow  ${formatted(summary.income)}")
+   Text("Money spent  ${formatted(summary.spending)}", style = MaterialTheme.typography.headlineSmall)
+   Text("Investment  ${formatted(investment)}")
    Text("${rows.size} transactions · ${start} to ${end.minusDays(1)}", style = MaterialTheme.typography.bodySmall)
   } } }
   if(analytics) {
