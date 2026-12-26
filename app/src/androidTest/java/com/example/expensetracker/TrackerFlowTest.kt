@@ -7,18 +7,23 @@ class TrackerFlowTest {
  @get:Rule val compose = createAndroidComposeRule<MainActivity>()
  @Test fun customTagCanBeSavedFromTransaction() {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
-  val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
+  val db=com.example.expensetracker.data.ExpenseDatabase.get(context)
+  val dao=db.transactions()
   val categoryName="Hobby ${System.currentTimeMillis()}"
   val id=kotlinx.coroutines.runBlocking { dao.insert(com.example.expensetracker.data.TransactionEntity(amountMinor=1000,direction="OUT",merchant="Tag editor test",accountSuffix=null,reference=null,messageHash="tag-editor-${System.currentTimeMillis()}",originalMessage="Synthetic tag editor test")) }
-  compose.waitUntil(5000) { compose.onAllNodes(hasText("Tag editor test")).fetchSemanticsNodes().isNotEmpty() }
-  compose.onNodeWithText("Tag editor test").performClick()
-  compose.onNodeWithTag("transactionName").performTextReplacement("Renamed transaction")
-  compose.onNodeWithTag("categorySearch").performClick().performTextInput(categoryName)
-  compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
-  compose.onNodeWithText("Save changes").performClick()
-  compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.tag==categoryName } }
-  org.junit.Assert.assertEquals("Renamed transaction", kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.merchant })
-  kotlinx.coroutines.runBlocking { dao.delete(dao.snapshot().first { it.id==id }) }
+  try {
+   compose.waitUntil(5000) { compose.onAllNodes(hasText("Tag editor test")).fetchSemanticsNodes().isNotEmpty() }
+   compose.onNodeWithText("Tag editor test").performClick()
+   compose.onNodeWithTag("transactionName").performTextReplacement("Renamed transaction")
+   compose.onNodeWithTag("categorySearch").performClick().performTextInput(categoryName)
+   compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
+   compose.onNodeWithText("Save changes").performClick()
+   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.tag==categoryName } }
+   org.junit.Assert.assertEquals("Renamed transaction", kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.merchant })
+  } finally {
+   kotlinx.coroutines.runBlocking { dao.snapshot().firstOrNull { it.id==id }?.let { dao.delete(it) } }
+   db.openHelper.writableDatabase.execSQL("DELETE FROM tags WHERE name = ? AND NOT EXISTS (SELECT 1 FROM transactions WHERE tag = ?)", arrayOf(categoryName, categoryName))
+  }
  }
  @Test fun manualFormSavesAmountDateAndCategory() {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
