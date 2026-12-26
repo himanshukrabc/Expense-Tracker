@@ -3,6 +3,8 @@ package com.example.expensetracker.ui
 import android.app.DatePickerDialog
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.testTag
 import android.Manifest
@@ -45,7 +47,7 @@ import java.math.BigDecimal
             })
         }
         HorizontalDivider()
-        TextButton(enabled = !importing, modifier = Modifier.testTag("importStartDate"), onClick = {
+        OutlinedButton(enabled = !importing, modifier = Modifier.fillMaxWidth().testTag("importStartDate"), shape = MaterialTheme.shapes.small, onClick = {
             val selected = LocalDate.parse(importDate)
             DatePickerDialog(context, { _, year, month, day ->
                 importDate = LocalDate.of(year, month + 1, day).toString()
@@ -53,7 +55,12 @@ import java.math.BigDecimal
             }, selected.year, selected.monthValue - 1, selected.dayOfMonth).apply {
                 datePicker.maxDate = System.currentTimeMillis()
             }.show()
-        }) { Text("From $importDate") }
+        }) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Start date")
+                Text(LocalDate.parse(importDate).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())) + "  ▾")
+            }
+        }
         Button(modifier = Modifier.fillMaxWidth(), enabled = !importing, onClick = {
             if(SmsIngestion.permission(context, Manifest.permission.READ_SMS)) {
                 WorkManager.getInstance(context).enqueueUniqueWork("sms-import", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ImportSmsWorker>().setInputData(workDataOf(ImportSmsWorker.START_DATE to LocalDate.parse(importDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())).build())
