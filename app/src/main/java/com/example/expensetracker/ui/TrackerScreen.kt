@@ -51,12 +51,6 @@ private val Teal = Color(0xFF087E72)
 private val Coral = Color(0xFFB44A35)
 private val Paper = Color(0xFFF4F6F4)
 
-object SampleMessages {
-    const val DEBIT = "Your A/c XX1234 is debited by INR 500.00 at Fresh Mart on 13-Dec-2026. Ref 987654321. Available balance INR 12000.00."
-    const val CREDIT = "INR 25000.00 credited to A/c XX1234 from Acme Payroll on 13-Dec-2026. Ref 123456789. Avl bal INR 37000.00."
-    const val OTP = "Your OTP is 123456 for a purchase of INR 500.00. Do not share it with anyone."
-}
-
 fun money(amountMinor: Long): String = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).apply {
     currency = Currency.getInstance("INR")
 }.format(BigDecimal.valueOf(amountMinor, 2))
@@ -64,7 +58,6 @@ fun money(amountMinor: Long): String = NumberFormat.getCurrencyInstance(Locale.f
 @Composable
 fun ImportScreen(model: TrackerViewModel) {
  val review by model.review.collectAsStateWithLifecycle()
- var message by rememberSaveable { mutableStateOf("") }
  MaterialTheme {
   LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
    item { Text("Import", style = MaterialTheme.typography.headlineLarge); Text("Bring your banking messages into your tracker") }
@@ -72,19 +65,7 @@ fun ImportScreen(model: TrackerViewModel) {
    model.notice?.let { note -> item { Text(note) } }
    item { Text("Couldn’t import · ${review.size}", style = MaterialTheme.typography.titleLarge) }
    items(review, key = { it.key }) { ReviewCard(it, model) }
-   item { Text("Test a message", style = MaterialTheme.typography.titleLarge) }
-   item { OutlinedTextField(message, { message = it; model.resetPreview() }, label = { Text("Sample message") }, minLines = 3, modifier = Modifier.fillMaxWidth().testTag("messageInput")) }
-   item { Row { listOf("Debit" to SampleMessages.DEBIT, "Credit" to SampleMessages.CREDIT, "OTP" to SampleMessages.OTP).forEach { (name, text) -> TextButton(onClick = { message = text; model.resetPreview() }) { Text(name) } } } }
-   item { Button(onClick = { model.parse(message) }, enabled = message.isNotBlank(), modifier = Modifier.testTag("parseButton")) { Text("Parse message") } }
-   item { when(val result = model.result) {
-    is ParseResult.Success -> Column {
-     Text("${result.transaction.direction} · ${money(result.transaction.amountMinor)}", modifier = Modifier.testTag("parseResult"))
-     Button(onClick = { model.save(message) }, enabled = !model.saving, modifier = Modifier.testTag("saveButton")) { Text("Save transaction") }
-    }
-    is ParseResult.NeedsReview -> Text(result.reason)
-    is ParseResult.Ignored -> Text(result.reason)
-    null -> Unit
-   } }
+   item { ManualTransactionForm(model) }
   }
  }
 }

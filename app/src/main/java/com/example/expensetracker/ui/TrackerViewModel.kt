@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.room.withTransaction
 
 class TrackerViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = ExpenseDatabase.get(application).transactions()
@@ -33,6 +34,34 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     var saving by mutableStateOf(false)
         private set
 
+    fun saveManual(amount: String, direction: String, merchant: String, date: String, tag: String, onSaved: () -> Unit) {
+        if (saving) return
+        val minor: Long
+        val timestamp: Long
+        try {
+            minor = com.example.expensetracker.parser.ManualEntry.amountMinor(amount)
+            timestamp = com.example.expensetracker.parser.ManualEntry.date(date).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            require(direction == "IN" || direction == "OUT")
+        } catch (e: IllegalArgumentException) { notice = e.message ?: "Check the transaction details."; return }
+        val category = tag.trim().take(40).ifBlank { "Uncategorized" }.let { raw -> TagDefaults.standard.firstOrNull { it.equals(raw, true) } ?: raw }
+        saving = true
+        viewModelScope.launch {
+            try {
+                val db = ExpenseDatabase.get(getApplication())
+                db.withTransaction {
+                    dao.addTag(com.example.expensetracker.data.TagEntity(category))
+                    dao.insert(TransactionEntity(amountMinor = minor, direction = direction,
+                        merchant = merchant.trim().take(100).ifBlank { "Manual payment" }, accountSuffix = null, reference = null,
+                        messageHash = "manual:" + java.util.UUID.randomUUID().toString(), originalMessage = "Added manually",
+                        recordedAt = timestamp, tag = category))
+                }
+                notice = "Manual transaction added. View it on Home for the selected month."
+                onSaved()
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { notice = "Could not save. Please try again."
+            } finally { saving = false }
+        }
+    }
     fun treatment(id: Long, value: String) { viewModelScope.launch { dao.setTreatment(id, value) } }
     fun dismiss(key: String) { viewModelScope.launch { dao.resolve(key) } }
     fun approve(item: com.example.expensetracker.data.SmsReview, amount: String, direction: String, treatment: String) {

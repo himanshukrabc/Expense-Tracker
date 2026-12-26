@@ -6,7 +6,7 @@ Native Android app built with Kotlin, Jetpack Compose, Room, and WorkManager.
 
 - **Home** opens on the current calendar month, with previous/next month controls, a full-width Inflow / Money spent / Investment summary and transaction history. Tap any transaction to assign a standard category or create your own.
 - **Analytics** supports day, Monday–Sunday week, calendar month, and calendar year reports. Arrows navigate periods. Category bars show net spending; income and savings/investment have separate breakdowns. Transaction lists and editing are available only on Home. The time series lists daily spending (monthly buckets for the year view).
-- **Import ↓** contains SMS permissions, historical import, unresolved messages, and the paste-message parser. Recognized completed INR transactions save automatically with a suggested category or Uncategorized. OTPs/nonfinancial messages are ignored; uncertain financial messages remain unresolved. Import summaries show newly imported, unresolved, and skipped counts.
+- **Import ↓** contains SMS permissions, historical import, unresolved messages, and a manual transaction form. Recognized completed INR transactions save automatically with a suggested category or Uncategorized. OTPs/nonfinancial messages are ignored; uncertain financial messages remain unresolved. Import summaries show newly imported, unresolved, and skipped counts.
 
 Every transaction has one category. Defaults include Food, Entertainment, Commute, Shopping, Bills, Health, Savings, Investment, Salary, and Uncategorized. Custom categories persist and can be reused. Suggestions currently use a small set of merchant keywords; corrections do not yet create future merchant rules.
 
@@ -14,7 +14,7 @@ Every transaction has one category. Defaults include Food, Entertainment, Commut
 
 Excluded transfers do not affect totals. Refunds reduce spending rather than increase income. Outgoing Savings and Investment transactions appear as allocations, separately from spending. Net cash flow is income minus spending minus allocations. Category bars use the same net-spending calculation.
 
-Imported transaction dates are SMS receipt dates; pasted samples use the time saved. Calendar periods use the phone's local timezone, including Monday-start weeks spanning year boundaries. Old transactions migrate to Uncategorized without data loss. Source evidence and treatment controls remain available in Import's unresolved-message workflow. Automatic transfer pairing and refund-to-purchase linking remain future work.
+Imported transaction dates are SMS receipt dates; manual entries use the selected transaction date. Calendar periods use the phone's local timezone, including Monday-start weeks spanning year boundaries. Old transactions migrate to Uncategorized without data loss. Source evidence and treatment controls remain available in Import's unresolved-message workflow. Automatic transfer pairing and refund-to-purchase linking remain future work.
 
 ## Run
 
@@ -41,3 +41,7 @@ Unit tests cover parser edge cases, period boundaries, refunds, transfer exclusi
 ## Latest validation
 
 33 unit tests pass, covering the parser and monthly analytics. Four focused emulator tests pass, covering category migration, persistence, automatic tagged import/deduplication, navigation, and custom-category editing. The final editor UI tests also pass with treatment controls present. Debug build and lint pass. The updated app is installed on the emulator and opens on Home.
+
+## Manual transactions
+
+In Import, use Add transaction manually for cash payments or missing transactions. Enter a positive INR amount (at most two decimals), money in/out, merchant/description, transaction date, and a standard or custom category. Date defaults to today. Each manual entry has its own identity, is saved locally, and contributes to Home and Analytics for its chosen calendar period. Original evidence is labeled Added manually.

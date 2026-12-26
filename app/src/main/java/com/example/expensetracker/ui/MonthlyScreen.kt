@@ -134,7 +134,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    }
   } }
   }
-  item { Text("Dates use SMS receipt time; pasted samples use the date saved. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
+  item { Text("Imported entries use SMS receipt time; manual entries use your selected date. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
  }
  all.firstOrNull { it.id == editId }?.let { t ->
   var chosen by remember(t.id) { mutableStateOf(t.tag) }
