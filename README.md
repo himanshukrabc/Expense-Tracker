@@ -5,14 +5,14 @@ Native Android app built with Kotlin, Jetpack Compose, Room, and WorkManager.
 ## Screens
 
 - **Home** opens on the current calendar month, with previous/next month controls, a full-width Inflow / Money spent / Investment summary and transaction history. Tap any transaction to assign a standard category or create your own.
-- **Analytics** supports day, Monday–Sunday week, calendar month, and calendar year reports. Arrows navigate periods. Category bars show net spending; income and savings/investment have separate breakdowns. Transaction lists and editing are available only on Home. The compact spending trend chart uses daily buckets and monthly buckets for the year view; tap a bar for its amount. Empty category sections and the explanatory footer are hidden in Analytics.
+- **Analytics** supports day, Monday–Sunday week, calendar month, and calendar year reports. Arrows navigate periods. Every category with outgoing transactions gets a card under Spending by category, including Savings and Investment. Income has its own breakdown. Transaction lists and editing are available only on Home. The compact spending trend chart uses daily buckets and monthly buckets for the year view; tap a bar for its amount. Empty category sections and the explanatory footer are hidden in Analytics.
 - **Import ↓** contains SMS permissions, historical import, and a manual transaction form. Recognized completed INR transactions save automatically with a suggested category or Uncategorized. OTPs/nonfinancial messages are ignored; uncertain financial messages remain excluded from totals and are not shown in the Import tab. Import summaries show newly imported, unresolved, and skipped counts.
 
 Every transaction has one category. Defaults include Food, Entertainment, Commute, Shopping, Bills, Health, Savings, Investment, Salary, and Uncategorized. Custom categories persist and can be reused. Suggestions currently use a small set of merchant keywords; corrections do not yet create future merchant rules.
 
 ## Accounting and dates
 
-Excluded transfers do not affect totals. Refunds reduce spending rather than increase income. Outgoing Savings and Investment transactions appear as allocations, separately from spending. Net cash flow is income minus spending minus allocations. Category bars use the same net-spending calculation.
+Excluded transfers do not affect totals. Refunds reduce spending rather than increase income. Outgoing Savings and Investment transactions appear as allocations, separately from spending. Net cash flow is income minus spending minus allocations. Category cards include outgoing allocations alongside other spending categories.
 
 Imported transaction dates are SMS receipt dates; manual entries use the selected transaction date. Calendar periods use the phone's local timezone, including Monday-start weeks spanning year boundaries. Old transactions migrate to Uncategorized without data loss. Source evidence and treatment controls remain available in Import's unresolved-message workflow. Automatic transfer pairing and refund-to-purchase linking remain future work.
 

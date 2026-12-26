@@ -105,7 +105,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    Text("${rows.size} transactions · ${start} to ${end.minusDays(1)}", style = MaterialTheme.typography.bodySmall)
   } } }
   if(analytics) {
-   val groups = rows.filter { it.treatment != "EXCLUDED" && it.tag !in listOf("Savings", "Investment") && (it.direction == "OUT" || it.treatment == "REFUND") }.groupBy { it.tag }.mapValues { totals(it.value).spending }.toList().sortedByDescending { it.second }
+   val groups = rows.filter { it.treatment != "EXCLUDED" && (it.direction == "OUT" || it.treatment == "REFUND") }.groupBy { it.tag }.mapValues { totals(it.value).let { total -> total.spending + total.allocations } }.toList().sortedByDescending { it.second }
    if(groups.isNotEmpty()) item { Text("Spending by category", style = MaterialTheme.typography.titleLarge) }
    items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,11 +118,6 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    if(incomeGroups.isNotEmpty()) {
     item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
     items(incomeGroups) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).income)}") }
-   }
-   val allocations = rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag in listOf("Savings", "Investment") }.groupBy { it.tag }.toList()
-   if(allocations.isNotEmpty()) {
-    item { Text("Savings & investments", style = MaterialTheme.typography.titleLarge) }
-    items(allocations) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).allocations)}") }
    }
    if(groups.isNotEmpty()) item { SpendingTrend(spendingSeries(rows, start, period), period) }
 
