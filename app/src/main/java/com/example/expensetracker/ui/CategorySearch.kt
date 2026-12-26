@@ -21,10 +21,8 @@ import androidx.compose.ui.unit.dp
   matches.take(6).forEach { name -> TextButton(onClick = { onSelected(name); search = "" }, modifier = Modifier.fillMaxWidth()) {
    Text(if(name.equals(selected, true)) "✓ $name" else name)
   } }
-  if(matches.size > 6) Text("Type to narrow down ${categories.size} previous categories.", style = MaterialTheme.typography.bodySmall)
   if(query.isNotEmpty() && categories.none { it.equals(query, ignoreCase = true) }) {
    TextButton(onClick = { onSelected(query); search = "" }, modifier = Modifier.testTag("addSearchedCategory")) { Text("Add: $query") }
   }
-  Text("Starting categories and your previously used categories. New categories are saved with the transaction.", style = MaterialTheme.typography.bodySmall)
  }
 }

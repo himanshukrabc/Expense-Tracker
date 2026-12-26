@@ -146,21 +146,15 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   item { Text("Imported entries use SMS receipt time; manual entries use your selected date. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
  }
  all.firstOrNull { it.id == editId }?.let { t ->
+  var editedName by remember(t.id) { mutableStateOf(t.merchant ?: "Payment") }
   var chosen by remember(t.id) { mutableStateOf(t.tag) }
-  var selectedTreatment by remember(t.id) { mutableStateOf(t.treatment) }
   AlertDialog(onDismissRequest = { editId = null }, title = { Text("Transaction details") },
    text = { LazyColumn(modifier = Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    item { OutlinedTextField(editedName, { editedName = it.take(100) }, label = { Text("Transaction name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("transactionName")) }
     item { CategorySearch(chosen, tags) { chosen = it } }
-    item { Text("${t.merchant ?: "Payment"} · ${money(t.amountMinor)}"); Text("${transactionDate(t)} · ${t.direction.lowercase()}") }
-    item { Text("Treatment")
-     Row {
-      TextButton(onClick = { selectedTreatment = "NORMAL" }) { Text(if(selectedTreatment == "NORMAL") "✓ Count" else "Count") }
-      if(t.direction == "IN") TextButton(onClick = { selectedTreatment = "REFUND" }) { Text(if(selectedTreatment == "REFUND") "✓ Refund" else "Refund") }
-     }
-    }
     item { HorizontalDivider(); Text(if(t.originalMessage == "Added manually") "Entry source" else "Original SMS", style = MaterialTheme.typography.titleSmall); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
    } },
-   confirmButton = { TextButton(onClick = { model.setTag(t.id, chosen); model.treatment(t.id, selectedTreatment); editId = null }) { Text("Save tag") } },
+   confirmButton = { TextButton(enabled = editedName.isNotBlank() && chosen.isNotBlank(), onClick = { model.updateDetails(t.id, editedName, chosen) { editId = null } }) { Text("Save changes") } },
    dismissButton = { TextButton(onClick = { editId = null }) { Text("Cancel") } })
  }
 }

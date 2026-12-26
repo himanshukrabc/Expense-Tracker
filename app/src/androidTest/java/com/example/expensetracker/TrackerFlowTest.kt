@@ -12,10 +12,12 @@ class TrackerFlowTest {
   val id=kotlinx.coroutines.runBlocking { dao.insert(com.example.expensetracker.data.TransactionEntity(amountMinor=1000,direction="OUT",merchant="Tag editor test",accountSuffix=null,reference=null,messageHash="tag-editor-${System.currentTimeMillis()}",originalMessage="Synthetic tag editor test")) }
   compose.waitUntil(5000) { compose.onAllNodes(hasText("Tag editor test")).fetchSemanticsNodes().isNotEmpty() }
   compose.onNodeWithText("Tag editor test").performClick()
+  compose.onNodeWithTag("transactionName").performTextReplacement("Renamed transaction")
   compose.onNodeWithTag("categorySearch").performTextInput(categoryName)
   compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
-  compose.onNodeWithText("Save tag").performClick()
+  compose.onNodeWithText("Save changes").performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.tag==categoryName } }
+  org.junit.Assert.assertEquals("Renamed transaction", kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.merchant })
   kotlinx.coroutines.runBlocking { dao.delete(dao.snapshot().first { it.id==id }) }
  }
  @Test fun manualFormSavesAmountDateAndCategory() {

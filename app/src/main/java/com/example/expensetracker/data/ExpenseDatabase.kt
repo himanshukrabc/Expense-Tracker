@@ -68,6 +68,8 @@ interface TransactionDao {
     fun observeTags(): Flow<List<TagEntity>>
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addTag(tag: TagEntity)
+    @Query("UPDATE transactions SET merchant = :name, tag = :tag WHERE id = :id")
+    suspend fun updateDetails(id: Long, name: String, tag: String)
     @Query("UPDATE transactions SET tag = :tag WHERE id = :id")
     suspend fun setTag(id: Long, tag: String)
     @Delete

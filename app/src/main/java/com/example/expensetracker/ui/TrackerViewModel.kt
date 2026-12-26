@@ -25,6 +25,22 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
         if (name.isBlank()) return
         viewModelScope.launch { dao.addTag(com.example.expensetracker.data.TagEntity(name)); dao.setTag(id, name) }
     }
+    fun updateDetails(id: Long, rawName: String, rawTag: String, onSaved: () -> Unit) {
+        val name = rawName.trim().take(100)
+        val raw = rawTag.trim().take(40)
+        if (name.isBlank() || raw.isBlank()) { notice = "Name and category cannot be empty."; return }
+        val tag = TagDefaults.standard.firstOrNull { it.equals(raw, true) } ?: raw
+        viewModelScope.launch {
+            try {
+                ExpenseDatabase.get(getApplication()).withTransaction {
+                    dao.addTag(com.example.expensetracker.data.TagEntity(tag))
+                    dao.updateDetails(id, name, tag)
+                }
+                onSaved()
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { notice = "Could not save changes. Please try again." }
+        }
+    }
     val review = dao.observeReview().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val transactions = dao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     var result by mutableStateOf<ParseResult?>(null)
