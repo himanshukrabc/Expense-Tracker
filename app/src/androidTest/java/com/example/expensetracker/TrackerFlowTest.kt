@@ -13,7 +13,7 @@ class TrackerFlowTest {
   compose.waitUntil(5000) { compose.onAllNodes(hasText("Tag editor test")).fetchSemanticsNodes().isNotEmpty() }
   compose.onNodeWithText("Tag editor test").performClick()
   compose.onNodeWithTag("transactionName").performTextReplacement("Renamed transaction")
-  compose.onNodeWithTag("categorySearch").performTextInput(categoryName)
+  compose.onNodeWithTag("categorySearch").performClick().performTextInput(categoryName)
   compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
   compose.onNodeWithText("Save changes").performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.tag==categoryName } }
@@ -28,7 +28,7 @@ class TrackerFlowTest {
   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
   compose.onNodeWithTag("manualAmount").performTextInput("125.50")
   compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
-  compose.onNodeWithTag("categorySearch").performScrollTo().performTextInput("Food")
+  compose.onNodeWithTag("categorySearch").performScrollTo().performClick().performTextInput("Food")
   compose.onNode(hasText("Food") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
   compose.onNodeWithTag("manualSave").performScrollTo().performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().any { it.merchant==name } } }
