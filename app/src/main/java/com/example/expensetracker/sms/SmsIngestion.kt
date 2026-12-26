@@ -76,9 +76,11 @@ class IncomingSmsWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 }
 class ImportSmsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    companion object { const val START_DATE = "startDate" }
     override suspend fun doWork(): Result {
         if (!SmsIngestion.permission(applicationContext, Manifest.permission.READ_SMS)) return Result.failure()
-        val since = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
+        val since = inputData.getLong(START_DATE, System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000)
+        val until = System.currentTimeMillis()
         return try {
             val dao = ExpenseDatabase.get(applicationContext).transactions()
             val before = dao.snapshot().size
@@ -86,7 +88,7 @@ class ImportSmsWorker(context: Context, params: WorkerParameters) : CoroutineWor
             var scanned = 0
             applicationContext.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI,
                 arrayOf(Telephony.Sms.BODY, Telephony.Sms.ADDRESS, Telephony.Sms.DATE),
-                "date >= ?", arrayOf(since.toString()), "date ASC")?.use { cursor ->
+                "date >= ? AND date <= ?", arrayOf(since.toString(), until.toString()), "date ASC")?.use { cursor ->
                 while(cursor.moveToNext()) {
                     if (isStopped) return Result.success()
                     scanned++

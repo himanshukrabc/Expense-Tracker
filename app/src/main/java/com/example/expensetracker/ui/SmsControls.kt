@@ -1,5 +1,10 @@
 package com.example.expensetracker.ui
 
+import android.app.DatePickerDialog
+import java.time.LocalDate
+import java.time.ZoneId
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
 import android.Manifest
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,7 +32,9 @@ import java.math.BigDecimal
         prefs.edit().putBoolean("enabled", enabled).apply()
         status = if(enabled) "Live transactions import automatically." else "SMS access denied. Pasted messages still work."
     }
+    var importDate by rememberSaveable { mutableStateOf(prefs.getString("importStartDate", null) ?: LocalDate.now().minusDays(30).toString()) }
     val work by WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("sms-import").collectAsState(initial = emptyList())
+    val importing = work.any { !it.state.isFinished }
     Card { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Connect your SMS", style = MaterialTheme.typography.titleLarge)
         Text("Recognized transactions are added automatically. Messages that cannot be parsed are excluded from totals. OTPs are ignored.")
@@ -36,12 +43,22 @@ import java.math.BigDecimal
             if(enabled) { enabled = false; prefs.edit().putBoolean("enabled", false).apply(); status = "Live capture stopped." }
             else consent = true
         }) { Text(if(enabled) "Stop live SMS capture" else "Enable SMS access") }
-        TextButton(onClick = {
+        TextButton(enabled = !importing, modifier = Modifier.testTag("importStartDate"), onClick = {
+            val selected = LocalDate.parse(importDate)
+            DatePickerDialog(context, { _, year, month, day ->
+                importDate = LocalDate.of(year, month + 1, day).toString()
+                prefs.edit().putString("importStartDate", importDate).apply()
+            }, selected.year, selected.monthValue - 1, selected.dayOfMonth).apply {
+                datePicker.maxDate = System.currentTimeMillis()
+            }.show()
+        }) { Text("From: $importDate · Change") }
+        Text("Imports from this date through today.", style = MaterialTheme.typography.bodySmall)
+        TextButton(enabled = !importing, onClick = {
             if(SmsIngestion.permission(context, Manifest.permission.READ_SMS)) {
-                WorkManager.getInstance(context).enqueueUniqueWork("sms-import", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ImportSmsWorker>().build())
-                status = "Import queued. Reimports do not duplicate review items."
+                WorkManager.getInstance(context).enqueueUniqueWork("sms-import", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ImportSmsWorker>().setInputData(workDataOf(ImportSmsWorker.START_DATE to LocalDate.parse(importDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())).build())
+                status = "Import queued. Existing transactions will not be duplicated."
             } else consent = true
-        }) { Text("↓ Import last 30 days") }
+        }) { Text("↓ Import messages") }
         val state = work.firstOrNull()?.state
         Text(when(state) { WorkInfo.State.RUNNING -> "Importing…"; WorkInfo.State.SUCCEEDED -> "Import complete. " + prefs.getString("summary", "Transactions are on Home."); WorkInfo.State.FAILED -> "Import failed. Check SMS permission and retry."; else -> status })
     } }
