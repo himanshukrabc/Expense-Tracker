@@ -30,7 +30,7 @@ import java.math.BigDecimal
     val work by WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("sms-import").collectAsState(initial = emptyList())
     Card { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Connect your SMS", style = MaterialTheme.typography.titleLarge)
-        Text("Recognized transactions are added automatically. Uncertain messages appear below. OTPs are ignored.")
+        Text("Recognized transactions are added automatically. Messages that cannot be parsed are excluded from totals. OTPs are ignored.")
         Text("Storage is app-private; database encryption is not enabled yet. Use the emulator for testing.", style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = {
             if(enabled) { enabled = false; prefs.edit().putBoolean("enabled", false).apply(); status = "Live capture stopped." }

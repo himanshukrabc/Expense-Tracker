@@ -57,14 +57,11 @@ fun money(amountMinor: Long): String = NumberFormat.getCurrencyInstance(Locale.f
 
 @Composable
 fun ImportScreen(model: TrackerViewModel) {
- val review by model.review.collectAsStateWithLifecycle()
  MaterialTheme {
   LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
    item { Text("Import", style = MaterialTheme.typography.headlineLarge); Text("Bring your banking messages into your tracker") }
    item { SmsControls() }
    model.notice?.let { note -> item { Text(note) } }
-   item { Text("Couldn’t import · ${review.size}", style = MaterialTheme.typography.titleLarge) }
-   items(review, key = { it.key }) { ReviewCard(it, model) }
    item { ManualTransactionForm(model) }
   }
  }
