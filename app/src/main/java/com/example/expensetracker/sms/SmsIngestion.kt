@@ -42,7 +42,7 @@ object SmsIngestion {
                     amountMinor = parsed.amountMinor, direction = parsed.direction.name,
                     merchant = parsed.merchant, accountSuffix = parsed.accountSuffix,
                     reference = parsed.reference, messageHash = key, originalMessage = body,
-                    recordedAt = date, tag = com.example.expensetracker.ui.TagDefaults.suggest(body)))
+                    recordedAt = date, tag = "Uncategorized"))
                 db.transactions().stage(SmsReview(key, body, sender, date, "Imported", resolved = true))
                 db.transactions().resolve(key)
                 nearby?.let { db.transactions().resolve(it) }

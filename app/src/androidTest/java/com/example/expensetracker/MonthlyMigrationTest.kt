@@ -32,7 +32,7 @@ class MonthlyMigrationTest {
  SmsIngestion.stage(context,body,"TEST-AUTO",date)
  SmsIngestion.stage(context,body,"TEST-AUTO",date+1000)
  val saved=dao.snapshot().filter { it.originalMessage==body }
- assertEquals(1,saved.size);assertEquals("Entertainment",saved.single().tag)
+ assertEquals(1,saved.size);assertEquals("Uncategorized",saved.single().tag)
  dao.delete(saved.single())
  }
 }

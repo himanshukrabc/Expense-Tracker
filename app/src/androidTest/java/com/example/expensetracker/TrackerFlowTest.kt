@@ -5,6 +5,25 @@ import org.junit.Rule
 import org.junit.Test
 class TrackerFlowTest {
  @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+ @Test fun categoryReviewRequiresConfirmation() {
+  val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+  val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
+  val id=kotlinx.coroutines.runBlocking { dao.insert(com.example.expensetracker.data.TransactionEntity(amountMinor=1000,direction="OUT",merchant="Zomato review test",accountSuffix=null,reference=null,messageHash="review-${System.currentTimeMillis()}",originalMessage="Synthetic Zomato payment")) }
+  try {
+   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().any { it.id == id } } }
+   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("needsCategory"))
+   compose.onNodeWithTag("needsCategory").performClick()
+   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Zomato review test"))
+   compose.onNodeWithText("Zomato review test").performClick()
+   org.junit.Assert.assertEquals("Uncategorized", kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id == id }.tag })
+   compose.onNodeWithTag("categorySuggestion").performClick()
+   compose.onNodeWithText("Save changes").performClick()
+   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id == id }.tag == "Food" } }
+   compose.onNodeWithText("Zomato review test").assertDoesNotExist()
+  } finally {
+   kotlinx.coroutines.runBlocking { dao.snapshot().firstOrNull { it.id==id }?.let { dao.delete(it) } }
+  }
+ }
  @Test fun customTagCanBeSavedFromTransaction() {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
   val db=com.example.expensetracker.data.ExpenseDatabase.get(context)

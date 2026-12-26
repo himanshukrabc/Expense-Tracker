@@ -78,6 +78,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  val custom by model.tags.collectAsStateWithLifecycle()
  var dateText by rememberSaveable(analytics) { mutableStateOf(LocalDate.now().toString()) }
  var period by rememberSaveable(analytics) { mutableStateOf(Period.Month) }
+ var needsCategory by rememberSaveable { mutableStateOf(false) }
  var editId by rememberSaveable { mutableStateOf<Long?>(null) }
  val start = periodStart(LocalDate.parse(dateText), if(analytics) period else Period.Month)
  val end = periodEnd(start, if(analytics) period else Period.Month)
@@ -124,8 +125,12 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   }
   if (!analytics) {
   item { Text("Transactions", style = MaterialTheme.typography.titleLarge) }
-  val visible = rows
-  if(visible.isEmpty()) item { Text("No transactions here yet. Use Import to add your messages.") }
+  item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+   FilterChip(selected = !needsCategory, onClick = { needsCategory = false }, label = { Text("All") })
+   FilterChip(selected = needsCategory, onClick = { needsCategory = true }, label = { Text("Needs category · ${rows.count { it.tag == "Uncategorized" }}") }, modifier = Modifier.testTag("needsCategory"))
+  } }
+  val visible = if(needsCategory) rows.filter { it.tag == "Uncategorized" } else rows
+  if(visible.isEmpty()) item { Text(if(needsCategory) "All transactions categorized this month." else "No transactions here yet. Use Import to add your messages.") }
   items(visible, key = { it.id }) { t -> Card(Modifier.fillMaxWidth().clickable { editId = t.id }) {
    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -151,6 +156,10 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    text = { LazyColumn(modifier = Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     item { OutlinedTextField(editedName, { editedName = it.take(100) }, label = { Text("Transaction name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("transactionName")) }
     item { CategorySearch(chosen, tags) { chosen = it } }
+    val suggestion = TagDefaults.suggest("${t.merchant.orEmpty()} ${t.originalMessage}")
+    if(chosen == "Uncategorized" && suggestion != "Uncategorized") item {
+     SuggestionChip(onClick = { chosen = suggestion }, label = { Text("Use $suggestion") }, modifier = Modifier.testTag("categorySuggestion"))
+    }
     item { HorizontalDivider(); Text(if(t.originalMessage == "Added manually") "Entry source" else "Original SMS", style = MaterialTheme.typography.titleSmall); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
    } },
    confirmButton = { TextButton(enabled = editedName.isNotBlank() && chosen.isNotBlank(), onClick = { model.updateDetails(t.id, editedName, chosen) { editId = null } }) { Text("Save changes") } },
