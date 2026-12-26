@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -129,15 +130,15 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   items(visible, key = { it.id }) { t -> Card(Modifier.fillMaxWidth().clickable { editId = t.id }) {
    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-     Text(t.merchant ?: "Payment", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+     Text(t.merchant ?: "Payment", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
      Text("${if(t.direction == "IN") "+" else "−"}${money(t.amountMinor)}")
     }
-    Text("${transactionDate(t)} · ${t.tag}")
-    if(t.treatment == "REFUND") Text("Refund", style = MaterialTheme.typography.labelSmall)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-     Text("Exclude", style = MaterialTheme.typography.bodyMedium)
-     Switch(checked = t.treatment == "EXCLUDED", onCheckedChange = { model.setExcluded(t.id, it) },
-      modifier = Modifier.testTag("exclude-${t.id}").semantics { contentDescription = "Exclude transaction from totals" })
+     Text("${transactionDate(t)} - ${t.tag}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+     Box(Modifier.size(48.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+      Switch(checked = t.treatment == "EXCLUDED", onCheckedChange = { model.setExcluded(t.id, it) },
+       modifier = Modifier.scale(0.7f).testTag("exclude-${t.id}").semantics { contentDescription = "Exclude transaction from totals" })
+     }
     }
    }
   } }
