@@ -5,7 +5,7 @@ Native Android app built with Kotlin, Jetpack Compose, Room, and WorkManager.
 ## Screens
 
 - **Home** opens on the current calendar month, with previous/next month controls, income, net spending, savings/investment allocations, net cash flow, and transaction history. Tap any transaction to assign a standard category or create your own.
-- **Analytics** supports day, Monday–Sunday week, calendar month, and calendar year reports. Arrows navigate periods. Category bars show net spending; income and savings/investment have separate breakdowns. Tap a category to filter the transaction list. The time series lists daily spending (monthly buckets for the year view).
+- **Analytics** supports day, Monday–Sunday week, calendar month, and calendar year reports. Arrows navigate periods. Category bars show net spending; income and savings/investment have separate breakdowns. Transaction lists and editing are available only on Home. The time series lists daily spending (monthly buckets for the year view).
 - **Import ↓** contains SMS permissions, historical import, unresolved messages, and the paste-message parser. Recognized completed INR transactions save automatically with a suggested category or Uncategorized. OTPs/nonfinancial messages are ignored; uncertain financial messages remain unresolved. Import summaries show newly imported, unresolved, and skipped counts.
 
 Every transaction has one category. Defaults include Food, Entertainment, Commute, Shopping, Bills, Health, Savings, Investment, Salary, and Uncategorized. Custom categories persist and can be reused. Suggestions currently use a small set of merchant keywords; corrections do not yet create future merchant rules.

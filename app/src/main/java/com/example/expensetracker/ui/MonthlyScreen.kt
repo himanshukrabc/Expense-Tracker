@@ -74,7 +74,6 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  val custom by model.tags.collectAsStateWithLifecycle()
  var dateText by rememberSaveable(analytics) { mutableStateOf(LocalDate.now().toString()) }
  var period by rememberSaveable(analytics) { mutableStateOf(Period.Month) }
- var category by rememberSaveable(analytics) { mutableStateOf<String?>(null) }
  var editId by rememberSaveable { mutableStateOf<Long?>(null) }
  val start = periodStart(LocalDate.parse(dateText), if(analytics) period else Period.Month)
  val end = periodEnd(start, if(analytics) period else Period.Month)
@@ -87,12 +86,12 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    Text(if(analytics) "Understand where your money goes" else "Your month in money")
   }
   if(analytics) item {
-   Row { Period.entries.forEach { value -> TextButton(onClick = { period = value; category = null }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
+   Row { Period.entries.forEach { value -> TextButton(onClick = { period = value }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
   }
   item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-   TextButton(onClick = { dateText = when(if(analytics) period else Period.Month) { Period.Day -> start.minusDays(1); Period.Week -> start.minusWeeks(1); Period.Month -> start.minusMonths(1); Period.Year -> start.minusYears(1) }.toString(); category = null }) { Text("‹ Previous") }
+   TextButton(onClick = { dateText = when(if(analytics) period else Period.Month) { Period.Day -> start.minusDays(1); Period.Week -> start.minusWeeks(1); Period.Month -> start.minusMonths(1); Period.Year -> start.minusYears(1) }.toString() }) { Text("‹ Previous") }
    Text(start.format(DateTimeFormatter.ofPattern(if(!analytics || period == Period.Month) "MMM yyyy" else if(period == Period.Year) "yyyy" else "dd MMM yyyy")), Modifier.padding(top = 12.dp))
-   TextButton(onClick = { dateText = end.toString(); category = null }) { Text("Next ›") }
+   TextButton(onClick = { dateText = end.toString() }) { Text("Next ›") }
   } }
   item { Card { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
    Text("Income  ${formatted(summary.income)}")
@@ -105,7 +104,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    item { Text("Spending by category", style = MaterialTheme.typography.titleLarge) }
    val groups = rows.filter { it.treatment != "EXCLUDED" && it.tag !in listOf("Savings", "Investment") && (it.direction == "OUT" || it.treatment == "REFUND") }.groupBy { it.tag }.mapValues { totals(it.value).spending }.toList().sortedByDescending { it.second }
    if(groups.isEmpty()) item { Text("No spending in this period yet.") }
-   items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth().clickable { category = if(category == tag) null else tag }) {
+   items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
      Text("$tag · ${formatted(value)}")
      val max = groups.maxOfOrNull { it.second.abs() } ?: BigDecimal.ONE
@@ -113,15 +112,16 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
     }
    } }
    item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
-   items(rows.filter { it.direction == "IN" && it.treatment == "NORMAL" }.groupBy { it.tag }.toList()) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).income)}", Modifier.clickable { category = if(category == tag) null else tag }) }
+   items(rows.filter { it.direction == "IN" && it.treatment == "NORMAL" }.groupBy { it.tag }.toList()) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).income)}", Modifier) }
    item { Text("Savings & investments", style = MaterialTheme.typography.titleLarge) }
-   items(rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag in listOf("Savings", "Investment") }.groupBy { it.tag }.toList()) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).allocations)}", Modifier.clickable { category = if(category == tag) null else tag }) }
+   items(rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag in listOf("Savings", "Investment") }.groupBy { it.tag }.toList()) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).allocations)}", Modifier) }
    item { Text("Over time", style = MaterialTheme.typography.titleLarge) }
    val timeline = rows.groupBy { if(period == Period.Year) transactionDate(it).withDayOfMonth(1) else transactionDate(it) }.toSortedMap().toList()
    items(timeline) { (day, entries) -> Text("${day}   ${formatted(totals(entries).spending)} spent") }
   }
-  item { Text(category?.let { "$it transactions · tap category again to clear" } ?: "Transactions", style = MaterialTheme.typography.titleLarge) }
-  val visible = rows.filter { category == null || it.tag == category }
+  if (!analytics) {
+  item { Text("Transactions", style = MaterialTheme.typography.titleLarge) }
+  val visible = rows
   if(visible.isEmpty()) item { Text("No transactions here yet. Use Import to add your messages.") }
   items(visible, key = { it.id }) { t -> Card(Modifier.fillMaxWidth().clickable { editId = t.id }) {
    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -133,6 +133,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
     if(t.treatment != "NORMAL") Text(t.treatment.lowercase(), style = MaterialTheme.typography.labelSmall)
    }
   } }
+  }
   item { Text("Dates use SMS receipt time; pasted samples use the date saved. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
  }
  all.firstOrNull { it.id == editId }?.let { t ->
