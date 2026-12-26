@@ -85,7 +85,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  val summary = totals(rows)
  val investment = rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag == "Investment" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
  val tags = (custom.map { it.name } + all.map { it.tag }).distinct()
- LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+ LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
   item {
    Text(if(analytics) "Analytics" else "Home", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
    Text(if(analytics) "Understand where your money goes" else "Your month in money")
@@ -128,16 +128,16 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   val visible = rows
   if(visible.isEmpty()) item { Text("No transactions here yet. Use Import to add your messages.") }
   items(visible, key = { it.id }) { t -> Card(Modifier.fillMaxWidth().clickable { editId = t.id }) {
-   Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+   Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
      Text(t.merchant ?: "Payment", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
      Text("${if(t.direction == "IN") "+" else "−"}${money(t.amountMinor)}")
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-     Text("${transactionDate(t)} - ${t.tag}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-     Box(Modifier.size(48.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+     Text("${transactionDate(t)} - ${t.tag}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+     Box(Modifier.size(width = 48.dp, height = 24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
       Switch(checked = t.treatment == "EXCLUDED", onCheckedChange = { model.setExcluded(t.id, it) },
-       modifier = Modifier.scale(0.7f).testTag("exclude-${t.id}").semantics { contentDescription = "Exclude transaction from totals" })
+       modifier = Modifier.requiredSize(48.dp).scale(0.65f).testTag("exclude-${t.id}").semantics { contentDescription = "Exclude transaction from totals" })
      }
     }
    }
