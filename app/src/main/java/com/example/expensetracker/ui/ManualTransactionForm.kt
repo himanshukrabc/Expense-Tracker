@@ -25,9 +25,8 @@ import java.time.LocalDate
  var tag by rememberSaveable { mutableStateOf("Uncategorized") }
  val categories = (custom.map { it.name } + transactions.map { it.tag }).distinct()
  Card(Modifier.fillMaxWidth()) {
-  Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-   Text("Add transaction manually", style = MaterialTheme.typography.titleLarge)
-   Text("Record cash payments or transactions missing from your messages.")
+  Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+   Text("Add transaction", style = MaterialTheme.typography.titleMedium)
    CategorySearch(tag, categories) { tag = it }
    OutlinedTextField(amount, { amount = it }, label = { Text("Amount (INR)") }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().testTag("manualAmount"))
