@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -30,19 +31,20 @@ import java.math.BigDecimal
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         enabled = grants[Manifest.permission.RECEIVE_SMS] == true
         prefs.edit().putBoolean("enabled", enabled).apply()
-        status = if(enabled) "Live transactions import automatically." else "SMS access denied. Pasted messages still work."
+        status = if(enabled) "Live SMS enabled." else "SMS access denied."
     }
     var importDate by rememberSaveable { mutableStateOf(prefs.getString("importStartDate", null) ?: LocalDate.now().minusDays(30).toString()) }
     val work by WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("sms-import").collectAsState(initial = emptyList())
     val importing = work.any { !it.state.isFinished }
-    Card { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Connect your SMS", style = MaterialTheme.typography.titleLarge)
-        Text("Recognized transactions are added automatically. Messages that cannot be parsed are excluded from totals. OTPs are ignored.")
-        Text("Storage is app-private; database encryption is not enabled yet. Use the emulator for testing.", style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = {
-            if(enabled) { enabled = false; prefs.edit().putBoolean("enabled", false).apply(); status = "Live capture stopped." }
-            else consent = true
-        }) { Text(if(enabled) "Stop live SMS capture" else "Enable SMS access") }
+    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Live SMS", style = MaterialTheme.typography.titleMedium)
+            Switch(checked = enabled, onCheckedChange = { checked ->
+                if (!checked) { enabled = false; prefs.edit().putBoolean("enabled", false).apply(); status = "Live SMS off." }
+                else consent = true
+            })
+        }
+        HorizontalDivider()
         TextButton(enabled = !importing, modifier = Modifier.testTag("importStartDate"), onClick = {
             val selected = LocalDate.parse(importDate)
             DatePickerDialog(context, { _, year, month, day ->
@@ -51,16 +53,22 @@ import java.math.BigDecimal
             }, selected.year, selected.monthValue - 1, selected.dayOfMonth).apply {
                 datePicker.maxDate = System.currentTimeMillis()
             }.show()
-        }) { Text("From: $importDate · Change") }
-        Text("Imports from this date through today.", style = MaterialTheme.typography.bodySmall)
-        TextButton(enabled = !importing, onClick = {
+        }) { Text("From $importDate") }
+        Button(modifier = Modifier.fillMaxWidth(), enabled = !importing, onClick = {
             if(SmsIngestion.permission(context, Manifest.permission.READ_SMS)) {
                 WorkManager.getInstance(context).enqueueUniqueWork("sms-import", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ImportSmsWorker>().setInputData(workDataOf(ImportSmsWorker.START_DATE to LocalDate.parse(importDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())).build())
-                status = "Import queued. Existing transactions will not be duplicated."
+                status = "Import queued…"
             } else consent = true
-        }) { Text("↓ Import messages") }
+        }) { Text(if (importing) "Importing…" else "↓ Import messages") }
         val state = work.firstOrNull()?.state
-        Text(when(state) { WorkInfo.State.RUNNING -> "Importing…"; WorkInfo.State.SUCCEEDED -> "Import complete. " + prefs.getString("summary", "Transactions are on Home."); WorkInfo.State.FAILED -> "Import failed. Check SMS permission and retry."; else -> status })
+        val feedback = when(state) {
+            WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED -> ""
+            WorkInfo.State.SUCCEEDED -> prefs.getString("summary", "Import complete.").orEmpty()
+            WorkInfo.State.FAILED -> "Import failed. Check SMS access and retry."
+            else -> status
+        }
+        if (feedback.isNotBlank()) Text(feedback, style = MaterialTheme.typography.bodySmall)
+
     } }
     if(consent) AlertDialog(onDismissRequest = { consent = false }, title = { Text("Allow SMS access?") },
         text = { Text("The app will read historical SMS when you import and collect new financial SMS while live capture is enabled. Recognized transactions are added automatically. You can stop capture here or revoke access in Android settings.") },
