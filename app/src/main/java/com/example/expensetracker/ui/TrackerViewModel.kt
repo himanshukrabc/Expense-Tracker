@@ -62,6 +62,19 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
             } finally { saving = false }
         }
     }
+    fun setExcluded(id: Long, excluded: Boolean) {
+        viewModelScope.launch {
+            val current = dao.snapshot().firstOrNull { it.id == id } ?: return@launch
+            val prefs = getApplication<Application>().getSharedPreferences("transaction_treatment", android.content.Context.MODE_PRIVATE)
+            if (excluded) {
+                if (current.treatment != "EXCLUDED") prefs.edit().putString("beforeExclude:$id", current.treatment).commit()
+                dao.setTreatment(id, "EXCLUDED")
+            } else {
+                val previous = prefs.getString("beforeExclude:$id", "NORMAL") ?: "NORMAL"
+                dao.setTreatment(id, if(previous == "REFUND") "REFUND" else "NORMAL")
+            }
+        }
+    }
     fun treatment(id: Long, value: String) { viewModelScope.launch { dao.setTreatment(id, value) } }
     fun dismiss(key: String) { viewModelScope.launch { dao.resolve(key) } }
     fun approve(item: com.example.expensetracker.data.SmsReview, amount: String, direction: String, treatment: String) {

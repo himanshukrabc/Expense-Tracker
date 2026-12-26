@@ -36,6 +36,21 @@ class TrackerFlowTest {
   org.junit.Assert.assertEquals(java.time.LocalDate.now(),com.example.expensetracker.ui.transactionDate(row))
   kotlinx.coroutines.runBlocking { dao.delete(row) }
  }
+ @Test fun excludeTogglePersistsAndRestoresRefund() {
+  val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+  val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
+  val id=kotlinx.coroutines.runBlocking { dao.insert(com.example.expensetracker.data.TransactionEntity(amountMinor=5000,direction="IN",merchant="Exclude test",accountSuffix=null,reference=null,messageHash="exclude-${System.currentTimeMillis()}",originalMessage="Synthetic refund",treatment="REFUND")) }
+  compose.waitForIdle()
+  compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("exclude-$id"))
+  compose.onNodeWithTag("exclude-$id").performClick()
+  compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().single { it.id==id }.treatment=="EXCLUDED" } }
+  compose.activityRule.scenario.recreate()
+  compose.waitForIdle()
+  compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("exclude-$id"))
+  compose.onNodeWithTag("exclude-$id").assertIsOn().performClick()
+  compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().single { it.id==id }.treatment=="REFUND" } }
+  kotlinx.coroutines.runBlocking { dao.delete(dao.snapshot().single { it.id==id }) }
+ }
  @Test fun bottomNavigationAndPeriods() {
   compose.onNodeWithText("Your month in money").assertIsDisplayed()
   compose.onNodeWithText("Analytics", useUnmergedTree=true).performClick()

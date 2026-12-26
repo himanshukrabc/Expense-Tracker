@@ -8,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -130,7 +133,12 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
      Text("${if(t.direction == "IN") "+" else "−"}${money(t.amountMinor)}")
     }
     Text("${transactionDate(t)} · ${t.tag}")
-    if(t.treatment != "NORMAL") Text(t.treatment.lowercase(), style = MaterialTheme.typography.labelSmall)
+    if(t.treatment == "REFUND") Text("Refund", style = MaterialTheme.typography.labelSmall)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+     Text("Exclude", style = MaterialTheme.typography.bodyMedium)
+     Switch(checked = t.treatment == "EXCLUDED", onCheckedChange = { model.setExcluded(t.id, it) },
+      modifier = Modifier.testTag("exclude-${t.id}").semantics { contentDescription = "Exclude transaction from totals" })
+    }
    }
   } }
   }
@@ -146,7 +154,6 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
     item { Text("Treatment")
      Row {
       TextButton(onClick = { selectedTreatment = "NORMAL" }) { Text(if(selectedTreatment == "NORMAL") "✓ Count" else "Count") }
-      TextButton(onClick = { selectedTreatment = "EXCLUDED" }) { Text(if(selectedTreatment == "EXCLUDED") "✓ Exclude" else "Exclude") }
       if(t.direction == "IN") TextButton(onClick = { selectedTreatment = "REFUND" }) { Text(if(selectedTreatment == "REFUND") "✓ Refund" else "Refund") }
      }
     }
