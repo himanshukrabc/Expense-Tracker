@@ -14,5 +14,15 @@ class MonthlyAnalyticsTest {
  @Test fun weekCrossesYearBoundary() { assertEquals(LocalDate.of(2025,12,29),periodStart(LocalDate.of(2026,1,1),Period.Week)) }
  @Test fun leapFebruaryUsesCalendarBoundaries() { assertEquals(LocalDate.of(2024,3,1),periodEnd(LocalDate.of(2024,2,1),Period.Month)) }
  @Test fun yearEndBoundary() { assertEquals(LocalDate.of(2027,1,1),periodEnd(LocalDate.of(2026,1,1),Period.Year)) }
+ @Test fun trendIncludesZeroDaysAndKeepsRefundsNegative() {
+  val start=LocalDate.of(2026,12,1)
+  val date=start.plusDays(2).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+  val row=txn(5000,"IN","Food","REFUND").copy(recordedAt=date)
+  val series=spendingSeries(listOf(row),start,Period.Month)
+  assertEquals(31,series.size)
+  assertEquals(BigDecimal.ZERO,series[0].second)
+  assertEquals(BigDecimal("-50.00"),series[2].second)
+ }
+ @Test fun yearlyTrendHasTwelveBuckets() { assertEquals(12,spendingSeries(emptyList(),LocalDate.of(2026,1,1),Period.Year).size) }
  @Test fun customCategoriesContributeToSpending() { assertEquals(BigDecimal("12.34"),totals(listOf(txn(1234,tag="My hobby"))).spending) }
 }

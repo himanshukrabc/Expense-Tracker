@@ -105,9 +105,8 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    Text("${rows.size} transactions · ${start} to ${end.minusDays(1)}", style = MaterialTheme.typography.bodySmall)
   } } }
   if(analytics) {
-   item { Text("Spending by category", style = MaterialTheme.typography.titleLarge) }
    val groups = rows.filter { it.treatment != "EXCLUDED" && it.tag !in listOf("Savings", "Investment") && (it.direction == "OUT" || it.treatment == "REFUND") }.groupBy { it.tag }.mapValues { totals(it.value).spending }.toList().sortedByDescending { it.second }
-   if(groups.isEmpty()) item { Text("No spending in this period yet.") }
+   if(groups.isNotEmpty()) item { Text("Spending by category", style = MaterialTheme.typography.titleLarge) }
    items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
      Text("$tag · ${formatted(value)}")
@@ -115,13 +114,18 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
      LinearProgressIndicator(progress = { if(max.signum() == 0) 0f else (value.abs().toDouble() / max.toDouble()).toFloat() }, modifier = Modifier.fillMaxWidth())
     }
    } }
-   item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
-   items(rows.filter { it.direction == "IN" && it.treatment == "NORMAL" }.groupBy { it.tag }.toList()) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).income)}", Modifier) }
-   item { Text("Savings & investments", style = MaterialTheme.typography.titleLarge) }
-   items(rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag in listOf("Savings", "Investment") }.groupBy { it.tag }.toList()) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).allocations)}", Modifier) }
-   item { Text("Over time", style = MaterialTheme.typography.titleLarge) }
-   val timeline = rows.groupBy { if(period == Period.Year) transactionDate(it).withDayOfMonth(1) else transactionDate(it) }.toSortedMap().toList()
-   items(timeline) { (day, entries) -> Text("${day}   ${formatted(totals(entries).spending)} spent") }
+   val incomeGroups = rows.filter { it.direction == "IN" && it.treatment == "NORMAL" && it.tag !in listOf("Savings", "Investment") }.groupBy { it.tag }.toList()
+   if(incomeGroups.isNotEmpty()) {
+    item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
+    items(incomeGroups) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).income)}") }
+   }
+   val allocations = rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag in listOf("Savings", "Investment") }.groupBy { it.tag }.toList()
+   if(allocations.isNotEmpty()) {
+    item { Text("Savings & investments", style = MaterialTheme.typography.titleLarge) }
+    items(allocations) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).allocations)}") }
+   }
+   if(groups.isNotEmpty()) item { SpendingTrend(spendingSeries(rows, start, period), period) }
+
   }
   if (!analytics) {
   item { Text("Transactions", style = MaterialTheme.typography.titleLarge) }
@@ -143,7 +147,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    }
   } }
   }
-  item { Text("Imported entries use SMS receipt time; manual entries use your selected date. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
+  if(!analytics) item { Text("Imported entries use SMS receipt time; manual entries use your selected date. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
  }
  all.firstOrNull { it.id == editId }?.let { t ->
   var editedName by remember(t.id) { mutableStateOf(t.merchant ?: "Payment") }
