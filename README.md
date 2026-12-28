@@ -55,3 +55,11 @@ Each Home transaction card has an Exclude switch. Exclusion removes it from summ
 Transaction details allows correcting Money out / Money in alongside name and category. Saving updates monthly totals and analytics while retaining the original SMS. Changing a refund to Money out clears its refund treatment.
 
 Category selection shows up to eight wrapping quick-select chips ranked by usage, followed by a search/add field. Only categories used in saved transactions appear as shortcuts, ranked by transaction count with alphabetical tie breaking. Counts update as transactions are edited or deleted; Uncategorized is omitted. The selected category is shown in the label and highlighted when it is among the top eight.
+
+## Local model preview
+
+Import includes **Analyze SMS locally**. Choose a `.litertlm` file with Android’s file picker, paste one SMS (up to 3000 characters), and tap Analyze. The file is copied into app-private storage; a bad import leaves the previous model intact. Import and inference run off the UI thread. The screen shows progress and selectable raw model output, and survives rotation through an activity-scoped ViewModel. Editing the SMS clears its prior output.
+
+The model is not bundled in the APK and is not fetched by the app. LiteRT-LM 0.16.1 runs it on CPU, with a 2048-token context and 256 output-token cap. Each analysis closes its engine and conversation afterward. The test screen has no write path to the transactions database. No Internet permission is requested.
+
+Validation: model-storage tests cover rejected/truncated imports and replacement; UI tests cover the input and disabled Analyze button; real inference uses the downloaded Gemma 3 1B INT4 model. **Known accuracy limitation:** in the GROWW ACH debit sample, the revised prompt returned the correct amount (8000) and direction (OUT), but incorrectly named HDFC Bank as the merchant. This is a preview feature, not an automatic classification pipeline.
