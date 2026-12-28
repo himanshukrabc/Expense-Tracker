@@ -16,7 +16,7 @@ class MonthlyMigrationTest {
  old.execSQL("CREATE TABLE IF NOT EXISTS `sms_review` (`key` TEXT NOT NULL, `body` TEXT NOT NULL, `sender` TEXT NOT NULL, `receivedAt` INTEGER NOT NULL, `reason` TEXT NOT NULL, `resolved` INTEGER NOT NULL, PRIMARY KEY(`key`))")
  old.execSQL("INSERT INTO transactions (amountMinor,direction,messageHash,originalMessage,recordedAt,treatment) VALUES (50000,'OUT','monthly','sample',1,'NORMAL')")
  old.version=2;old.close()
- var db=Room.databaseBuilder(context,ExpenseDatabase::class.java,name).addMigrations(ExpenseDatabase.MIGRATION_2_3).build()
+ var db=Room.databaseBuilder(context,ExpenseDatabase::class.java,name).addMigrations(ExpenseDatabase.MIGRATION_2_3, ExpenseDatabase.MIGRATION_3_4).build()
  val t=db.transactions().snapshot().single()
  assertEquals("Uncategorized",t.tag)
  db.transactions().addTag(TagEntity("Hobby"));db.transactions().setTag(t.id,"Hobby");db.close()

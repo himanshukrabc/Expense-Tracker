@@ -42,8 +42,24 @@ data class SmsReview(
 @Entity(tableName = "tags")
 data class TagEntity(@PrimaryKey val name: String)
 
+@Entity(tableName = "merchant_rules", primaryKeys = ["sourceKey", "direction"])
+data class MerchantRule(
+    val sourceKey: String,
+    val direction: String,
+    val name: String,
+    val tag: String,
+)
+
 @Dao
 interface TransactionDao {
+    @Query("SELECT * FROM merchant_rules ORDER BY sourceKey, direction")
+    fun observeRules(): Flow<List<MerchantRule>>
+    @Query("SELECT * FROM merchant_rules WHERE sourceKey = :sourceKey AND direction = :direction LIMIT 1")
+    suspend fun rule(sourceKey: String, direction: String): MerchantRule?
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveRule(rule: MerchantRule)
+    @Query("DELETE FROM merchant_rules WHERE sourceKey = :sourceKey AND direction = :direction")
+    suspend fun deleteRule(sourceKey: String, direction: String)
     @Query("SELECT * FROM transactions ORDER BY recordedAt DESC, id DESC")
     fun observeAll(): Flow<List<TransactionEntity>>
 
@@ -76,11 +92,16 @@ interface TransactionDao {
     suspend fun delete(transaction: TransactionEntity)
 }
 
-@Database(entities = [TransactionEntity::class, SmsReview::class, TagEntity::class], version = 3, exportSchema = true)
+@Database(entities = [TransactionEntity::class, SmsReview::class, TagEntity::class, MerchantRule::class], version = 4, exportSchema = true)
 abstract class ExpenseDatabase : RoomDatabase() {
     abstract fun transactions(): TransactionDao
 
     companion object {
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS merchant_rules (sourceKey TEXT NOT NULL, direction TEXT NOT NULL, name TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY(sourceKey, direction))")
+            }
+        }
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN treatment TEXT NOT NULL DEFAULT 'NORMAL'")
@@ -97,7 +118,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
         @Volatile private var instance: ExpenseDatabase? = null
         fun get(context: Context): ExpenseDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ExpenseDatabase::class.java, "expenses.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
         }
     }
 }

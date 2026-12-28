@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.first
 object SmsIngestion {
     fun enabled(context: Context) = context.getSharedPreferences("sms", Context.MODE_PRIVATE).getBoolean("enabled", false)
     fun permission(context: Context, name: String) = ContextCompat.checkSelfPermission(context, name) == PackageManager.PERMISSION_GRANTED
-    suspend fun stage(context: Context, body: String, sender: String, date: Long) {
+    suspend fun stage(context: Context, body: String, sender: String, date: Long, db: ExpenseDatabase = ExpenseDatabase.get(context)) {
         val result = SmsParser.parse(body)
         if (result is ParseResult.Ignored) return
         val reason = when(result) {
@@ -26,7 +26,6 @@ object SmsIngestion {
             else -> return
         }
         val key = MessageDigest.getInstance("SHA-256").digest("$sender|$date|$body".toByteArray()).joinToString("") { "%02x".format(it) }
-        val db = ExpenseDatabase.get(context)
         db.withTransaction {
             val parsed = (result as? ParseResult.Success)?.transaction
             // Broadcast timestamps and inbox insertion timestamps can differ slightly.
@@ -38,11 +37,12 @@ object SmsIngestion {
                     it.messageHash == key || (parsed.reference != null && it.reference == parsed.reference &&
                         it.accountSuffix == parsed.accountSuffix && it.amountMinor == parsed.amountMinor && it.direction == parsed.direction.name)
                 }
+                val rule = MerchantRules.key(parsed.merchant)?.let { db.transactions().rule(it, parsed.direction.name) }
                 if (!duplicate) db.transactions().insert(TransactionEntity(
                     amountMinor = parsed.amountMinor, direction = parsed.direction.name,
-                    merchant = parsed.merchant, accountSuffix = parsed.accountSuffix,
+                    merchant = rule?.name ?: parsed.merchant, accountSuffix = parsed.accountSuffix,
                     reference = parsed.reference, messageHash = key, originalMessage = body,
-                    recordedAt = date, tag = "Uncategorized"))
+                    recordedAt = date, tag = rule?.tag ?: "Uncategorized"))
                 db.transactions().stage(SmsReview(key, body, sender, date, "Imported", resolved = true))
                 db.transactions().resolve(key)
                 nearby?.let { db.transactions().resolve(it) }
