@@ -87,7 +87,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  val rows = all.filter { transactionDate(it) >= start && transactionDate(it) < end }
  val summary = totals(rows)
  val investment = rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag == "Investment" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
- val tags = (custom.map { it.name } + all.map { it.tag }).distinct()
+ val tags = all.map { it.tag } + custom.map { it.name }.filter { name -> all.none { it.tag.equals(name, true) } }
  LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
   item {
    Text(if(analytics) "Analytics" else "Home", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)

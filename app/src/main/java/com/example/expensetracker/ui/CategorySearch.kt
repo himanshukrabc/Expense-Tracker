@@ -7,23 +7,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable fun CategorySearch(selected: String, history: List<String>, onSelected: (String) -> Unit) {
  val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
  var search by remember { mutableStateOf("") }
  var expanded by remember { mutableStateOf(false) }
  val query = search.trim()
- val categories = (listOf("Food", "Entertainment", "Bills", "Investment", "CC") + history)
+ val defaults = listOf("Food", "Entertainment", "Bills", "Investment", "CC", "Commute", "Shopping", "Health")
+ val categories = (defaults + history + selected)
   .filter { it.isNotBlank() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }
+ val usage = history.groupingBy { it.lowercase(java.util.Locale.ROOT) }.eachCount()
+ val frequent = categories.filter { it != "Uncategorized" }.sortedByDescending { usage[it.lowercase(java.util.Locale.ROOT)] ?: 0 }.take(8)
+ val quick = if(selected != "Uncategorized" && selected !in frequent) (frequent.take(7) + selected) else frequent
  val matches = categories.filter { it.contains(query, ignoreCase = true) }
+ Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+ Text("Category", style = MaterialTheme.typography.labelMedium)
+ FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+  quick.forEach { name ->
+   FilterChip(selected = name.equals(selected, true), onClick = { onSelected(name); expanded = false; search = ""; focusManager.clearFocus() },
+    label = { Text(name) }, modifier = Modifier.testTag("quickCategory-$name"))
+  }
+ }
  ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = {
   if (!expanded) search = ""
   expanded = !expanded
  }, modifier = Modifier.fillMaxWidth()) {
   OutlinedTextField(
-   value = if(expanded) search else selected,
+   value = search,
    onValueChange = { search = it.take(40); expanded = true },
-   label = { Text("Category") },
+   label = { Text("Search or add category") },
    placeholder = { Text("Search or add a category") },
    singleLine = true,
    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
@@ -40,4 +52,5 @@ import androidx.compose.ui.unit.dp
    }
   }
  }
+}
 }

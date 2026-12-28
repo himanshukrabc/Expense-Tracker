@@ -54,8 +54,7 @@ class TrackerFlowTest {
   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
   compose.onNodeWithTag("manualAmount").performTextInput("125.50")
   compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
-  compose.onNodeWithTag("categorySearch").performScrollTo().performClick().performTextInput("Food")
-  compose.onNode(hasText("Food") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
+  compose.onNodeWithTag("quickCategory-Food").performScrollTo().performClick()
   compose.onNodeWithTag("manualSave").performScrollTo().performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().any { it.merchant==name } } }
   val row=kotlinx.coroutines.runBlocking { dao.snapshot().single { it.merchant==name } }

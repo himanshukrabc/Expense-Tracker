@@ -23,7 +23,7 @@ import java.time.LocalDate
  var direction by rememberSaveable { mutableStateOf("OUT") }
  var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
  var tag by rememberSaveable { mutableStateOf("Uncategorized") }
- val categories = (custom.map { it.name } + transactions.map { it.tag }).distinct()
+ val categories = transactions.map { it.tag } + custom.map { it.name }.filter { name -> transactions.none { it.tag.equals(name, true) } }
  Card(Modifier.fillMaxWidth()) {
   Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
    Text("Add transaction", style = MaterialTheme.typography.titleMedium)
