@@ -12,7 +12,7 @@ Every transaction has one category. Defaults include Food, Entertainment, Commut
 
 ## Accounting and dates
 
-Excluded transfers do not affect totals. Refunds reduce spending rather than increase income. Outgoing Savings and Investment transactions appear as allocations, separately from spending. Net cash flow is income minus spending minus allocations. Category cards include outgoing allocations alongside other spending categories.
+Excluded transfers do not affect totals. Refunds reduce spending rather than increase income. Outgoing Savings, Investment, and CC (credit-card repayment) transactions appear as allocations, separately from spending. Net cash flow is income minus spending minus allocations. Category cards include outgoing allocations alongside other spending categories.
 
 Imported transaction dates are SMS receipt dates; manual entries use the selected transaction date. Calendar periods use the phone's local timezone, including Monday-start weeks spanning year boundaries. Old transactions migrate to Uncategorized without data loss. Source evidence and treatment controls remain available in Import's unresolved-message workflow. Automatic transfer pairing and refund-to-purchase linking remain future work.
 

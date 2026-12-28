@@ -23,7 +23,8 @@ import java.time.temporal.TemporalAdjusters
 import java.math.BigDecimal
 
 object TagDefaults {
- val standard = listOf("Uncategorized", "Food", "Entertainment", "Commute", "Shopping", "Bills", "Health", "Savings", "Investment", "Salary")
+ val nonSpending = setOf("Savings", "Investment", "CC")
+ val standard = listOf("Uncategorized", "Food", "Entertainment", "Commute", "Shopping", "Bills", "Health", "Savings", "Investment", "CC", "Salary")
  fun suggest(body: String): String = when {
   Regex("salary|payroll", RegexOption.IGNORE_CASE).containsMatchIn(body) -> "Salary"
   Regex("netflix|spotify|cinema", RegexOption.IGNORE_CASE).containsMatchIn(body) -> "Entertainment"
@@ -49,9 +50,10 @@ fun totals(rows: List<TransactionEntity>): Totals {
  rows.forEach {
   val amount = BigDecimal.valueOf(it.amountMinor, 2)
   when {
-   it.treatment == "REFUND" -> spending -= amount
    it.treatment == "EXCLUDED" -> Unit
-   it.tag == "Savings" || it.tag == "Investment" -> if(it.direction == "OUT") allocation += amount
+   it.tag in TagDefaults.nonSpending && it.treatment == "REFUND" -> allocation -= amount
+   it.treatment == "REFUND" -> spending -= amount
+   it.direction == "OUT" && it.tag in TagDefaults.nonSpending -> allocation += amount
    it.direction == "IN" -> income += amount
    else -> spending += amount
   }
@@ -115,7 +117,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
      LinearProgressIndicator(progress = { if(max.signum() == 0) 0f else (value.abs().toDouble() / max.toDouble()).toFloat() }, modifier = Modifier.fillMaxWidth())
     }
    } }
-   val incomeGroups = rows.filter { it.direction == "IN" && it.treatment == "NORMAL" && it.tag !in listOf("Savings", "Investment") }.groupBy { it.tag }.toList()
+   val incomeGroups = rows.filter { it.direction == "IN" && it.treatment == "NORMAL" && it.tag !in TagDefaults.nonSpending }.groupBy { it.tag }.toList()
    if(incomeGroups.isNotEmpty()) {
     item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
     items(incomeGroups) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).income)}") }
@@ -161,6 +163,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
      FilterChip(selected = editedDirection == "IN", onClick = { editedDirection = "IN" }, label = { Text("Money in") }, modifier = Modifier.testTag("editMoneyIn"))
     } }
     item { CategorySearch(chosen, tags) { chosen = it } }
+    if(chosen in TagDefaults.nonSpending) item { Text("Not included in Money spent", style = MaterialTheme.typography.bodySmall) }
     val suggestion = TagDefaults.suggest("${t.merchant.orEmpty()} ${t.originalMessage}")
     if(chosen == "Uncategorized" && suggestion != "Uncategorized") item {
      SuggestionChip(onClick = { chosen = suggestion }, label = { Text("Use $suggestion") }, modifier = Modifier.testTag("categorySuggestion"))

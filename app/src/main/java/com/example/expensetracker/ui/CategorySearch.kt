@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  var search by remember { mutableStateOf("") }
  var expanded by remember { mutableStateOf(false) }
  val query = search.trim()
- val categories = (listOf("Food", "Entertainment", "Bills", "Investment") + history)
+ val categories = (listOf("Food", "Entertainment", "Bills", "Investment", "CC") + history)
   .filter { it.isNotBlank() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }
  val matches = categories.filter { it.contains(query, ignoreCase = true) }
  ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = {
