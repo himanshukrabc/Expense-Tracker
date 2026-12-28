@@ -162,7 +162,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
      FilterChip(selected = editedDirection == "OUT", onClick = { editedDirection = "OUT" }, label = { Text("Money out") }, modifier = Modifier.testTag("editMoneyOut"))
      FilterChip(selected = editedDirection == "IN", onClick = { editedDirection = "IN" }, label = { Text("Money in") }, modifier = Modifier.testTag("editMoneyIn"))
     } }
-    item { CategorySearch(chosen, tags) { chosen = it } }
+    item { CategorySearch(chosen, tags, all.map { it.tag }) { chosen = it } }
     if(chosen in TagDefaults.nonSpending) item { Text("Not included in Money spent", style = MaterialTheme.typography.bodySmall) }
     val suggestion = TagDefaults.suggest("${t.merchant.orEmpty()} ${t.originalMessage}")
     if(chosen == "Uncategorized" && suggestion != "Uncategorized") item {

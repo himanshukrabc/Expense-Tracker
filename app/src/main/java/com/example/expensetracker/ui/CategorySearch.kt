@@ -8,20 +8,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun CategorySearch(selected: String, history: List<String>, onSelected: (String) -> Unit) {
+@Composable fun CategorySearch(selected: String, history: List<String>, transactionTags: List<String>, onSelected: (String) -> Unit) {
  val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
  var search by remember { mutableStateOf("") }
  var expanded by remember { mutableStateOf(false) }
  val query = search.trim()
- val defaults = listOf("Food", "Entertainment", "Bills", "Investment", "CC", "Commute", "Shopping", "Health")
- val categories = (defaults + history + selected)
+ val categories = (history + selected)
   .filter { it.isNotBlank() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }
- val usage = history.groupingBy { it.lowercase(java.util.Locale.ROOT) }.eachCount()
- val frequent = categories.filter { it != "Uncategorized" }.sortedByDescending { usage[it.lowercase(java.util.Locale.ROOT)] ?: 0 }.take(8)
- val quick = if(selected != "Uncategorized" && selected !in frequent) (frequent.take(7) + selected) else frequent
+ val quick = mostUsedCategories(transactionTags)
  val matches = categories.filter { it.contains(query, ignoreCase = true) }
  Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
- Text("Category", style = MaterialTheme.typography.labelMedium)
+ Text(if(selected == "Uncategorized") "Category" else "Category · $selected", style = MaterialTheme.typography.labelMedium)
  FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
   quick.forEach { name ->
    FilterChip(selected = name.equals(selected, true), onClick = { onSelected(name); expanded = false; search = ""; focusManager.clearFocus() },

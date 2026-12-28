@@ -27,7 +27,7 @@ import java.time.LocalDate
  Card(Modifier.fillMaxWidth()) {
   Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
    Text("Add transaction", style = MaterialTheme.typography.titleMedium)
-   CategorySearch(tag, categories) { tag = it }
+   CategorySearch(tag, categories, transactions.map { it.tag }) { tag = it }
    OutlinedTextField(amount, { amount = it }, label = { Text("Amount (INR)") }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().testTag("manualAmount"))
    Row { TextButton(onClick = { direction = "OUT" }) { Text(if(direction == "OUT") "✓ Money out" else "Money out") }
