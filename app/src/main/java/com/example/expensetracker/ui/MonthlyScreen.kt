@@ -151,10 +151,15 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  }
  all.firstOrNull { it.id == editId }?.let { t ->
   var editedName by remember(t.id) { mutableStateOf(t.merchant ?: "Payment") }
+  var editedDirection by remember(t.id) { mutableStateOf(t.direction) }
   var chosen by remember(t.id) { mutableStateOf(t.tag) }
   AlertDialog(onDismissRequest = { editId = null }, title = { Text("Transaction details") },
    text = { LazyColumn(modifier = Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     item { OutlinedTextField(editedName, { editedName = it.take(100) }, label = { Text("Transaction name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("transactionName")) }
+    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+     FilterChip(selected = editedDirection == "OUT", onClick = { editedDirection = "OUT" }, label = { Text("Money out") }, modifier = Modifier.testTag("editMoneyOut"))
+     FilterChip(selected = editedDirection == "IN", onClick = { editedDirection = "IN" }, label = { Text("Money in") }, modifier = Modifier.testTag("editMoneyIn"))
+    } }
     item { CategorySearch(chosen, tags) { chosen = it } }
     val suggestion = TagDefaults.suggest("${t.merchant.orEmpty()} ${t.originalMessage}")
     if(chosen == "Uncategorized" && suggestion != "Uncategorized") item {
@@ -162,7 +167,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
     }
     item { HorizontalDivider(); Text(if(t.originalMessage == "Added manually") "Entry source" else "Original SMS", style = MaterialTheme.typography.titleSmall); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
    } },
-   confirmButton = { TextButton(enabled = editedName.isNotBlank() && chosen.isNotBlank(), onClick = { model.updateDetails(t.id, editedName, chosen) { editId = null } }) { Text("Save changes") } },
+   confirmButton = { TextButton(enabled = editedName.isNotBlank() && chosen.isNotBlank(), onClick = { model.updateDetails(t.id, editedName, chosen, editedDirection) { editId = null } }) { Text("Save changes") } },
    dismissButton = { TextButton(onClick = { editId = null }) { Text("Cancel") } })
  }
 }

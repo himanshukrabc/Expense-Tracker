@@ -34,10 +34,12 @@ class TrackerFlowTest {
    compose.waitUntil(5000) { compose.onAllNodes(hasText("Tag editor test")).fetchSemanticsNodes().isNotEmpty() }
    compose.onNodeWithText("Tag editor test").performClick()
    compose.onNodeWithTag("transactionName").performTextReplacement("Renamed transaction")
+   compose.onNodeWithTag("editMoneyIn").performClick()
    compose.onNodeWithTag("categorySearch").performClick().performTextInput(categoryName)
    compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
    compose.onNodeWithText("Save changes").performClick()
    compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.tag==categoryName } }
+   org.junit.Assert.assertEquals("IN", kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.direction })
    org.junit.Assert.assertEquals("Renamed transaction", kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id==id }.merchant })
   } finally {
    kotlinx.coroutines.runBlocking { dao.snapshot().firstOrNull { it.id==id }?.let { dao.delete(it) } }

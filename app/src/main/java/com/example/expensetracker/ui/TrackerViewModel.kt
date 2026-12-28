@@ -25,16 +25,18 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
         if (name.isBlank()) return
         viewModelScope.launch { dao.addTag(com.example.expensetracker.data.TagEntity(name)); dao.setTag(id, name) }
     }
-    fun updateDetails(id: Long, rawName: String, rawTag: String, onSaved: () -> Unit) {
+    fun updateDetails(id: Long, rawName: String, rawTag: String, direction: String, onSaved: () -> Unit) {
         val name = rawName.trim().take(100)
         val raw = rawTag.trim().take(40)
+        if (direction !in listOf("IN", "OUT")) return
         if (name.isBlank() || raw.isBlank()) { notice = "Name and category cannot be empty."; return }
         val tag = TagDefaults.standard.firstOrNull { it.equals(raw, true) } ?: raw
         viewModelScope.launch {
             try {
                 ExpenseDatabase.get(getApplication()).withTransaction {
                     dao.addTag(com.example.expensetracker.data.TagEntity(tag))
-                    dao.updateDetails(id, name, tag)
+                    dao.updateDetails(id, name, tag, direction)
+                    if (direction == "OUT") getApplication<Application>().getSharedPreferences("transaction_treatment", android.content.Context.MODE_PRIVATE).edit().putString("beforeExclude:$id", "NORMAL").apply()
                 }
                 onSaved()
             } catch (e: CancellationException) { throw e

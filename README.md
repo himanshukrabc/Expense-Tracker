@@ -51,3 +51,5 @@ In Import, use Add transaction manually for cash payments or missing transaction
 Category selection appears first in transaction details and manual entry. Food, Entertainment, Bills, and Investment are the four starting choices, followed by categories previously used/saved in the app. Search is case-insensitive. Selecting a match reuses it; Add uses your search text as a new category, persisted when the transaction is saved. Original SMS evidence is explicitly labeled and separated from category controls.
 
 Each Home transaction card has an Exclude switch. Exclusion removes it from summary and analytics totals without deleting it. Switching it off restores its previous normal/refund treatment. The switch state is persisted and the card interaction is verified by an emulator test.
+
+Transaction details allows correcting Money out / Money in alongside name and category. Saving updates monthly totals and analytics while retaining the original SMS. Changing a refund to Money out clears its refund treatment.
