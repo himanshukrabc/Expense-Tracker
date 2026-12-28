@@ -22,6 +22,14 @@ object MerchantRules {
     fun inMonth(transaction: TransactionEntity, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()) =
         YearMonth.from(Instant.ofEpochMilli(transaction.recordedAt).atZone(zone)) == month
 
+    // Called only for user assignments, not for automatically categorized imports.
+    suspend fun remember(dao: TransactionDao, source: TransactionEntity, name: String, tag: String, direction: String) {
+        val identity = sourceKey(source) ?: return
+        if (direction != source.direction) dao.deleteRule(identity, source.direction)
+        if (tag == "Uncategorized") dao.deleteRule(identity, direction)
+        else dao.saveRule(MerchantRule(identity, direction, name, tag))
+    }
+
     // Only unambiguous assignments are learned; never use the edited display name as an SMS identity.
     fun learn(transactions: List<TransactionEntity>): List<MerchantRule> = transactions
         .filter { it.tag != "Uncategorized" }

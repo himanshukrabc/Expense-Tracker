@@ -160,9 +160,6 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   var editedName by remember(t.id) { mutableStateOf(t.merchant ?: "Payment") }
   var editedDirection by remember(t.id) { mutableStateOf(t.direction) }
   var chosen by remember(t.id) { mutableStateOf(t.tag) }
-  val ruleKey = remember(t.id) { com.example.expensetracker.data.MerchantRules.sourceKey(t) }
-  val existingRule = rules.firstOrNull { it.sourceKey == ruleKey && it.direction == t.direction }
-  var rememberRule by remember(t.id, existingRule) { mutableStateOf(existingRule != null) }
   AlertDialog(onDismissRequest = { editId = null }, title = { Text("Transaction details") },
    text = { LazyColumn(modifier = Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     item { OutlinedTextField(editedName, { editedName = it.take(100) }, label = { Text("Transaction name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("transactionName")) }
@@ -172,19 +169,13 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
     } }
     item { CategorySearch(chosen, tags, all.map { it.tag }) { chosen = it } }
     if(chosen in TagDefaults.nonSpending) item { Text("Not included in Money spent", style = MaterialTheme.typography.bodySmall) }
-    if(ruleKey != null) item {
-     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-      Checkbox(checked = rememberRule, enabled = chosen != "Uncategorized", onCheckedChange = { rememberRule = it }, modifier = Modifier.testTag("rememberMerchantRule"))
-      Text("Remember name and category", style = MaterialTheme.typography.bodySmall)
-     }
-    }
     val suggestion = TagDefaults.suggest("${t.merchant.orEmpty()} ${t.originalMessage}")
     if(chosen == "Uncategorized" && suggestion != "Uncategorized") item {
      SuggestionChip(onClick = { chosen = suggestion }, label = { Text("Use $suggestion") }, modifier = Modifier.testTag("categorySuggestion"))
     }
     item { HorizontalDivider(); Text(if(t.originalMessage == "Added manually") "Entry source" else "Original SMS", style = MaterialTheme.typography.titleSmall); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
    } },
-   confirmButton = { TextButton(enabled = editedName.isNotBlank() && chosen.isNotBlank(), onClick = { model.updateDetails(t.id, editedName, chosen, editedDirection, rememberRule) { editId = null } }) { Text("Save changes") } },
+   confirmButton = { TextButton(enabled = editedName.isNotBlank() && chosen.isNotBlank(), onClick = { model.updateDetails(t.id, editedName, chosen, editedDirection) { editId = null } }) { Text("Save changes") } },
    dismissButton = { TextButton(onClick = { editId = null }) { Text("Cancel") } })
  }
 }

@@ -36,9 +36,16 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
         val cleaned = raw.trim().take(40)
         val name = TagDefaults.standard.firstOrNull { it.equals(cleaned, true) } ?: cleaned
         if (name.isBlank()) return
-        viewModelScope.launch { dao.addTag(com.example.expensetracker.data.TagEntity(name)); dao.setTag(id, name) }
+        viewModelScope.launch {
+            ExpenseDatabase.get(getApplication()).withTransaction {
+                val current = dao.snapshot().firstOrNull { it.id == id } ?: return@withTransaction
+                dao.addTag(com.example.expensetracker.data.TagEntity(name))
+                dao.setTag(id, name)
+                com.example.expensetracker.data.MerchantRules.remember(dao, current, current.merchant ?: "Payment", name, current.direction)
+            }
+        }
     }
-    fun updateDetails(id: Long, rawName: String, rawTag: String, direction: String, rememberRule: Boolean = false, onSaved: () -> Unit) {
+    fun updateDetails(id: Long, rawName: String, rawTag: String, direction: String, onSaved: () -> Unit) {
         val name = rawName.trim().take(100)
         val raw = rawTag.trim().take(40)
         if (direction !in listOf("IN", "OUT")) return
@@ -48,17 +55,9 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
             try {
                 ExpenseDatabase.get(getApplication()).withTransaction {
                     val current = dao.snapshot().firstOrNull { it.id == id } ?: return@withTransaction
-                    val source = com.example.expensetracker.data.MerchantRules.sourceKey(current)
                     dao.addTag(com.example.expensetracker.data.TagEntity(tag))
                     dao.updateDetails(id, name, tag, direction)
-                    if (source != null) {
-                        if (rememberRule && tag != "Uncategorized") {
-                            if (direction != current.direction) dao.deleteRule(source, current.direction)
-                            dao.saveRule(com.example.expensetracker.data.MerchantRule(source, direction, name, tag))
-                        } else {
-                            dao.deleteRule(source, current.direction)
-                        }
-                    }
+                    com.example.expensetracker.data.MerchantRules.remember(dao, current, name, tag, direction)
                     if (direction == "OUT") getApplication<Application>().getSharedPreferences("transaction_treatment", android.content.Context.MODE_PRIVATE).edit().putString("beforeExclude:$id", "NORMAL").apply()
                 }
                 onSaved()
@@ -91,10 +90,14 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
                 val db = ExpenseDatabase.get(getApplication())
                 db.withTransaction {
                     dao.addTag(com.example.expensetracker.data.TagEntity(category))
-                    dao.insert(TransactionEntity(amountMinor = minor, direction = direction,
+                    val transaction = TransactionEntity(amountMinor = minor, direction = direction,
                         merchant = merchant.trim().take(100).ifBlank { "Manual payment" }, accountSuffix = null, reference = null,
                         messageHash = "manual:" + java.util.UUID.randomUUID().toString(), originalMessage = "Added manually",
-                        recordedAt = timestamp, tag = category))
+                        recordedAt = timestamp, tag = category)
+                    dao.insert(transaction)
+                    if (category != "Uncategorized") {
+                        com.example.expensetracker.data.MerchantRules.remember(dao, transaction, transaction.merchant!!, category, direction)
+                    }
                 }
                 notice = "Manual transaction added. View it on Home for the selected month."
                 onSaved()

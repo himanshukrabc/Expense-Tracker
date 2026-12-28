@@ -67,7 +67,10 @@ class TrackerFlowTest {
   org.junit.Assert.assertEquals(12550L,row.amountMinor)
   org.junit.Assert.assertEquals("Food",row.tag)
   org.junit.Assert.assertEquals(java.time.LocalDate.now(),com.example.expensetracker.ui.transactionDate(row))
-  kotlinx.coroutines.runBlocking { dao.delete(row) }
+  kotlinx.coroutines.runBlocking {
+   dao.delete(row)
+   com.example.expensetracker.data.MerchantRules.key(name)?.let { dao.deleteRule(it, "OUT") }
+  }
  }
  @Test fun excludeTogglePersistsAndRestoresRefund() {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext

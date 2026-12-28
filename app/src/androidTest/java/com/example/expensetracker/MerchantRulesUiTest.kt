@@ -12,7 +12,7 @@ import org.junit.Test
 class MerchantRulesUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test fun rememberingAndRemovingRuleFromEditor() {
+    @Test fun savingAutomaticallyCreatesAndUpdatesRule() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dao = ExpenseDatabase.get(context).transactions()
         val source = "Rule Store ${System.currentTimeMillis()}"
@@ -23,16 +23,20 @@ class MerchantRulesUiTest {
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(source))
             compose.onNodeWithText(source).performClick()
             compose.onNodeWithTag("transactionName").performTextReplacement("Preferred store")
-            compose.onNodeWithTag("rememberMerchantRule").performScrollTo().performClick()
+            compose.onNodeWithTag("rememberMerchantRule").assertDoesNotExist()
             compose.onNodeWithText("Save changes").performClick()
             compose.waitUntil(5000) { runBlocking { dao.rule(key, "OUT") != null } }
             assertEquals("Preferred store", runBlocking { dao.rule(key, "OUT")?.name })
             assertEquals("Bills", runBlocking { dao.rule(key, "OUT")?.tag })
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Preferred store"))
             compose.onNodeWithText("Preferred store").performClick()
-            compose.onNodeWithTag("rememberMerchantRule").performScrollTo().assertIsOn().performClick()
+            compose.onNodeWithTag("transactionName").performTextReplacement("Updated store")
+            compose.onNodeWithTag("categorySearch").performScrollTo().performClick().performTextInput("Food")
+            if (compose.onAllNodesWithTag("addSearchedCategory").fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
+            else compose.onNode(hasText("Food") and hasAnyAncestor(isPopup())).performScrollTo().performClick()
             compose.onNodeWithText("Save changes").performClick()
-            compose.waitUntil(5000) { runBlocking { dao.rule(key, "OUT") == null } }
+            compose.waitUntil(5000) { runBlocking { dao.rule(key, "OUT")?.tag == "Food" } }
+            assertEquals("Updated store", runBlocking { dao.rule(key, "OUT")?.name })
         } finally {
             runBlocking {
                 dao.deleteRule(key, "OUT")
