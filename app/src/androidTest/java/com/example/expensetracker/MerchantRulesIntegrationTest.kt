@@ -39,6 +39,10 @@ class MerchantRulesIntegrationTest {
             val future = dao.snapshot().filter { it.originalMessage == body }.single()
             assertEquals("Bills", future.tag)
             assertEquals("Friendly Store", future.merchant)
+            assertFalse(future.reviewed)
+            dao.markReviewed(future.id)
+            SmsIngestion.stage(context, body, "TEST", date(december)+10000, db)
+            assertTrue(dao.snapshot().single { it.id == future.id }.reviewed)
             SmsIngestion.stage(context, "INR 250 credited from Source Store. Ref FUTURECREDIT123.", "TEST", date(december)+20000, db)
             assertEquals("Uncategorized", dao.snapshot().single { it.direction == "IN" }.tag)
         } finally { db.close() }

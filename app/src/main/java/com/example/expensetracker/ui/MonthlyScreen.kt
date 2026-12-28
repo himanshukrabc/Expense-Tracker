@@ -81,7 +81,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  val rules by model.rules.collectAsStateWithLifecycle()
  var dateText by rememberSaveable(analytics) { mutableStateOf(LocalDate.now().toString()) }
  var period by rememberSaveable(analytics) { mutableStateOf(Period.Month) }
- var needsCategory by rememberSaveable { mutableStateOf(false) }
+ var needsReview by rememberSaveable { mutableStateOf(false) }
  var editId by rememberSaveable { mutableStateOf<Long?>(null) }
  val start = periodStart(LocalDate.parse(dateText), if(analytics) period else Period.Month)
  val end = periodEnd(start, if(analytics) period else Period.Month)
@@ -133,19 +133,21 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   } }
   model.notice?.let { note -> item { Text(note, style = MaterialTheme.typography.bodySmall) } }
   item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-   FilterChip(selected = !needsCategory, onClick = { needsCategory = false }, label = { Text("All") })
-   FilterChip(selected = needsCategory, onClick = { needsCategory = true }, label = { Text("Needs category · ${rows.count { it.tag == "Uncategorized" }}") }, modifier = Modifier.testTag("needsCategory"))
+   FilterChip(selected = !needsReview, onClick = { needsReview = false }, label = { Text("All") }, modifier = Modifier.testTag("allTransactions"))
+   FilterChip(selected = needsReview, onClick = { needsReview = true }, label = { Text("Needs review · ${rows.count { !it.reviewed }}") }, modifier = Modifier.testTag("needsReview"))
   } }
-  val visible = if(needsCategory) rows.filter { it.tag == "Uncategorized" } else rows
-  if(visible.isEmpty()) item { Text(if(needsCategory) "All transactions categorized this month." else "No transactions here yet. Use Import to add your messages.") }
+  val visible = if(needsReview) rows.filter { !it.reviewed } else rows
+  if(visible.isEmpty()) item { Text(if(needsReview) "All transactions reviewed this month." else "No transactions here yet. Use Import to add your messages.") }
   items(visible, key = { it.id }) { t -> Card(Modifier.fillMaxWidth().clickable { editId = t.id }) {
    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
      Text(t.merchant ?: "Payment", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+     if(!t.reviewed) Badge(modifier = Modifier.testTag("new-${t.id}"), containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) { Text("New") }
      Text("${if(t.direction == "IN") "+" else "−"}${money(t.amountMinor)}")
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
      Text("${transactionDate(t)} - ${t.tag}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+     if(!t.reviewed) TextButton(onClick = { model.approveTransaction(t.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.height(32.dp).testTag("approve-${t.id}")) { Text("Approve", style = MaterialTheme.typography.labelMedium) }
      Box(Modifier.size(width = 48.dp, height = 24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
       Switch(checked = t.treatment == "EXCLUDED", onCheckedChange = { model.setExcluded(t.id, it) },
        modifier = Modifier.requiredSize(48.dp).scale(0.65f).testTag("exclude-${t.id}").semantics { contentDescription = "Exclude transaction from totals" })

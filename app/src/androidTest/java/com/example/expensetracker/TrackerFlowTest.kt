@@ -5,21 +5,27 @@ import org.junit.Rule
 import org.junit.Test
 class TrackerFlowTest {
  @get:Rule val compose = createAndroidComposeRule<MainActivity>()
- @Test fun categoryReviewRequiresConfirmation() {
+ @Test fun editingCategoryStillRequiresExplicitApproval() {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
   val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
   val id=kotlinx.coroutines.runBlocking { dao.insert(com.example.expensetracker.data.TransactionEntity(amountMinor=1000,direction="OUT",merchant="Zomato review test",accountSuffix=null,reference=null,messageHash="review-${System.currentTimeMillis()}",originalMessage="Synthetic Zomato payment")) }
   try {
    compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().any { it.id == id } } }
-   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("needsCategory"))
-   compose.onNodeWithTag("needsCategory").performClick()
+   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("needsReview"))
+   compose.onNodeWithTag("needsReview").performClick()
    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Zomato review test"))
    compose.onNodeWithText("Zomato review test").performClick()
    org.junit.Assert.assertEquals("Uncategorized", kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id == id }.tag })
    compose.onNodeWithTag("categorySuggestion").performClick()
    compose.onNodeWithText("Save changes").performClick()
    compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id == id }.tag == "Food" } }
+   org.junit.Assert.assertFalse(kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id == id }.reviewed })
+   compose.onNodeWithTag("new-$id", useUnmergedTree = true).assertExists()
+   compose.onNodeWithTag("approve-$id").performClick()
+   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id == id }.reviewed } }
    compose.onNodeWithText("Zomato review test").assertDoesNotExist()
+   compose.activityRule.scenario.recreate()
+   org.junit.Assert.assertTrue(kotlinx.coroutines.runBlocking { dao.snapshot().first { it.id == id }.reviewed })
   } finally {
    kotlinx.coroutines.runBlocking { dao.snapshot().firstOrNull { it.id==id }?.let { dao.delete(it) } }
   }
@@ -66,6 +72,7 @@ class TrackerFlowTest {
   val row=kotlinx.coroutines.runBlocking { dao.snapshot().single { it.merchant==name } }
   org.junit.Assert.assertEquals(12550L,row.amountMinor)
   org.junit.Assert.assertEquals("Food",row.tag)
+  org.junit.Assert.assertFalse(row.reviewed)
   org.junit.Assert.assertEquals(java.time.LocalDate.now(),com.example.expensetracker.ui.transactionDate(row))
   kotlinx.coroutines.runBlocking {
    dao.delete(row)
@@ -98,6 +105,6 @@ class TrackerFlowTest {
   compose.onNodeWithText("Year").performClick()
   compose.onNodeWithText("✓ Year").assertIsDisplayed()
   compose.onNodeWithText("Import", useUnmergedTree=true).performClick()
-  compose.onNodeWithText("Connect your SMS").assertIsDisplayed()
+  compose.onNodeWithText("Live SMS").assertIsDisplayed()
  }
 }

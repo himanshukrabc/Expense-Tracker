@@ -21,6 +21,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 }
 dependencies {
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")

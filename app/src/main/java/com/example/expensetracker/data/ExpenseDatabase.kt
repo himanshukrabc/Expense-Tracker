@@ -27,6 +27,7 @@ data class TransactionEntity(
     @androidx.room.ColumnInfo(defaultValue = "'NORMAL'") val treatment: String = "NORMAL",
     @androidx.room.ColumnInfo(defaultValue = "'Uncategorized'") val tag: String = "Uncategorized",
     val recordedAt: Long = System.currentTimeMillis(),
+    @androidx.room.ColumnInfo(defaultValue = "0") val reviewed: Boolean = false,
 )
 
 @Entity(tableName = "sms_review")
@@ -88,15 +89,23 @@ interface TransactionDao {
     suspend fun updateDetails(id: Long, name: String, tag: String, direction: String)
     @Query("UPDATE transactions SET tag = :tag WHERE id = :id")
     suspend fun setTag(id: Long, tag: String)
+    @Query("UPDATE transactions SET reviewed = 1 WHERE id = :id")
+    suspend fun markReviewed(id: Long)
     @Delete
     suspend fun delete(transaction: TransactionEntity)
 }
 
-@Database(entities = [TransactionEntity::class, SmsReview::class, TagEntity::class, MerchantRule::class], version = 4, exportSchema = true)
+@Database(entities = [TransactionEntity::class, SmsReview::class, TagEntity::class, MerchantRule::class], version = 5, exportSchema = true)
 abstract class ExpenseDatabase : RoomDatabase() {
     abstract fun transactions(): TransactionDao
 
     companion object {
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN reviewed INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE transactions SET reviewed = 1")
+            }
+        }
         val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS merchant_rules (sourceKey TEXT NOT NULL, direction TEXT NOT NULL, name TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY(sourceKey, direction))")
@@ -118,7 +127,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
         @Volatile private var instance: ExpenseDatabase? = null
         fun get(context: Context): ExpenseDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ExpenseDatabase::class.java, "expenses.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
         }
     }
 }

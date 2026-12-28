@@ -18,6 +18,14 @@ import androidx.room.withTransaction
 
 class TrackerViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = ExpenseDatabase.get(application).transactions()
+    fun approveTransaction(id: Long) {
+        viewModelScope.launch {
+            try {
+                dao.markReviewed(id)
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { notice = "Could not approve transaction. Please try again." }
+        }
+    }
     val rules = dao.observeRules().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun applyRules(month: java.time.YearMonth) {
         if (saving) return
