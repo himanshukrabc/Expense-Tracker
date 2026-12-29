@@ -37,7 +37,7 @@ class CategoryDrilldownUiTest {
         val otherDayName = "Drill other day $suffix"
         add(otherDayName,2500,date=otherDate)
         try {
-            compose.onNodeWithText("Analytics",useUnmergedTree=true).performClick()
+            compose.onNodeWithTag("nav-Analytics").performClick()
             compose.onNodeWithText("Day").performClick()
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("spending-category-$category"))
             compose.onNodeWithTag("spending-category-$category").performClick()
@@ -63,8 +63,8 @@ class CategoryDrilldownUiTest {
             compose.onNodeWithTag("inclusion-$second").performClick()
             compose.waitUntil(5000) { runBlocking { dao.snapshot().first { it.id == second }.treatment == "NORMAL" } }
             compose.onNodeWithTag("categoryBack").performClick()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("✓ Day"))
-            compose.onNodeWithText("✓ Day").assertExists()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("period-Day"))
+            compose.onNodeWithTag("period-Day").assertIsSelected()
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("income-category-$category"))
             compose.onNodeWithTag("income-category-$category").performClick()
             compose.onNodeWithText(incomingName).assertExists()

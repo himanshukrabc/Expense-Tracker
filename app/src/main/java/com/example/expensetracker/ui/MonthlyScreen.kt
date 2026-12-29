@@ -1,6 +1,7 @@
 package com.example.expensetracker.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -68,20 +69,28 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
 @Composable fun TrackerScreen(model: TrackerViewModel) {
  var tab by rememberSaveable { mutableStateOf("Home") }
  val tabState = rememberSaveableStateHolder()
- MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF087E72), background = Color(0xFFF4F6F4))) {
-  Scaffold(bottomBar = {
-   NavigationBar { listOf("Home" to "⌂", "Analytics" to "▥", "Import" to "↓").forEach { (name, icon) ->
-    NavigationBarItem(selected = tab == name, onClick = { tab = name }, icon = { Text(icon, style = MaterialTheme.typography.headlineSmall) }, label = { Text(name) })
-   } }
+ TrackerTheme {
+  Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
+   Column {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
+     listOf("Home", "Analytics", "Import").forEach { name ->
+      NavigationBarItem(modifier = Modifier.testTag("nav-$name"), selected = tab == name, onClick = { tab = name },
+       icon = { LedgerIcon(name) }, label = { Text(name) },
+       colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary))
+     }
+    }
+   }
   }) { insets -> Box(Modifier.padding(insets)) {
    tabState.SaveableStateProvider(tab) {
-    if(tab == "Import") ImportScreen(model) else LedgerScreen(model, tab == "Analytics")
+    if(tab == "Import") ImportScreen(model) else LedgerScreen(model, tab == "Analytics", onAdd = { tab = "Import" })
    }
   } }
  }
 }
 
-@Composable private fun LedgerScreen(model: TrackerViewModel, analytics: Boolean) {
+@Composable private fun LedgerScreen(model: TrackerViewModel, analytics: Boolean, onAdd: () -> Unit) {
  val all by model.transactions.collectAsStateWithLifecycle()
  val custom by model.tags.collectAsStateWithLifecycle()
  var dateText by rememberSaveable(analytics) { mutableStateOf(LocalDate.now().toString()) }
@@ -107,39 +116,56 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  } else {
  LazyColumn(state = overviewState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
   item {
-   Column {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Period.entries.forEach { value -> TextButton(onClick = { period = value }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
-    PeriodNavigation(LocalDate.parse(dateText), period) { dateText = it.toString() }
+   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(if(analytics) "Analytics" else "Your money", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+    AppearanceButton()
    }
+   PeriodTabs(period) { period = it }
+   PeriodNavigation(LocalDate.parse(dateText), period) { dateText = it.toString() }
   }
-  item { Card(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-   Text("Inflow  ${formatted(summary.income)}")
-   Text("Money spent  ${formatted(summary.spending)}", style = MaterialTheme.typography.headlineSmall)
-   Text("Investment  ${formatted(investment)}")
-   Text("${rows.size} transactions · ${start} to ${end.minusDays(1)}", style = MaterialTheme.typography.bodySmall)
-  } } }
+  item { LedgerPanel(Modifier.fillMaxWidth()) {
+   Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("Money spent", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(formatted(summary.spending), style = MaterialTheme.typography.headlineLarge)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+     Column(Modifier.weight(1f)) {
+      Text("Inflow", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(formatted(summary.income), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+     }
+     Column(Modifier.weight(1f)) {
+      Text("Investment", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(formatted(investment), style = MaterialTheme.typography.titleMedium)
+     }
+    }
+    Text("${rows.size} transactions", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+   }
+  } }
   if(analytics) {
    val groups = rows.filter { it.treatment != "EXCLUDED" && (it.direction == "OUT" || it.treatment == "REFUND") }.groupBy { it.tag }.mapValues { totals(it.value).let { total -> total.spending + total.allocations } }.toList().sortedByDescending { it.second }
    if(groups.isNotEmpty()) item { Text("Spending by category", style = MaterialTheme.typography.titleLarge) }
-   items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth().testTag("spending-category-$tag").clickable { selectedIncome = false; selectedCategory = tag }) {
-    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-     Text("$tag · ${formatted(value)}")
-     val max = groups.maxOfOrNull { it.second.abs() } ?: BigDecimal.ONE
-     LinearProgressIndicator(progress = { if(max.signum() == 0) 0f else (value.abs().toDouble() / max.toDouble()).toFloat() }, modifier = Modifier.fillMaxWidth())
-    }
-   } }
+   items(groups) { (tag, value) ->
+    CategorySummaryCard(tag, formatted(value),
+     progress = if(tag in TagDefaults.nonSpending) null else if(summary.spending.signum() > 0) (value.toDouble() / summary.spending.toDouble()).toFloat().coerceIn(0f, 1f) else 0f,
+     outsideSpending = tag in TagDefaults.nonSpending, modifier = Modifier.testTag("spending-category-$tag"),
+     onClick = { selectedIncome = false; selectedCategory = tag })
+   }
    val incomeGroups = rows.filter { it.direction == "IN" && it.treatment == "NORMAL" && it.tag !in TagDefaults.nonSpending }.groupBy { it.tag }.toList()
    if(incomeGroups.isNotEmpty()) {
     item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
-    items(incomeGroups) { (tag, entries) -> Card(Modifier.fillMaxWidth().testTag("income-category-$tag").clickable { selectedIncome = true; selectedCategory = tag }) {
-     Text("$tag · ${formatted(totals(entries).income)}", Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
-    } }
+    items(incomeGroups) { (tag, entries) ->
+     CategorySummaryCard(tag, formatted(totals(entries).income), modifier = Modifier.testTag("income-category-$tag"),
+      onClick = { selectedIncome = true; selectedCategory = tag })
+    }
    }
    if(groups.isNotEmpty()) item { SpendingTrend(spendingSeries(rows, start, period), period) }
 
   }
   if (!analytics) {
-  item { Text("Transactions", style = MaterialTheme.typography.titleLarge) }
+  item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+   Text("Transactions", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+   TextButton(onClick = onAdd) { LedgerIcon("Add"); Spacer(Modifier.width(4.dp)); Text("Add transaction") }
+  } }
   model.notice?.let { note -> item { Text(note, style = MaterialTheme.typography.bodySmall) } }
   item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
    FilterChip(selected = !needsReview, onClick = { needsReview = false }, label = { Text("All") }, modifier = Modifier.testTag("allTransactions"))
@@ -151,7 +177,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    TransactionCard(t, onEdit = { editId = t.id }, onApprove = { model.approveTransaction(t.id) }, onExclude = { model.setExcluded(t.id, it) })
   }
   }
-  if(!analytics) item { Text("Imported entries use SMS receipt time; manual entries use your selected date. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
+
  }
  }
  all.firstOrNull { it.id == editId }?.let { t ->

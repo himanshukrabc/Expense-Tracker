@@ -9,7 +9,7 @@ class LocalModelUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun analysisRequiresSmsAndShowsModelPicker() {
-        compose.onNodeWithText("Import", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("nav-Import").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("localModelSms"))
         compose.onNodeWithTag("importLocalModel").assertExists()
         compose.onNodeWithTag("analyzeLocalSms").assertIsNotEnabled()

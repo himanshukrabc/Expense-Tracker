@@ -35,7 +35,7 @@ fun spendingSeries(rows: List<TransactionEntity>, start: LocalDate, period: Peri
  val chosen = selected?.let { points[it] }
  val label = chosen?.let { "${it.first.format(dateFormat)} · ${currency(it.second)}" } ?: "Net spending · ${currency(points.fold(BigDecimal.ZERO) { sum, point -> sum + point.second })}"
  val accent = MaterialTheme.colorScheme.primary
- Card(Modifier.fillMaxWidth()) {
+ LedgerPanel(Modifier.fillMaxWidth()) {
   Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
    Text("Spending trend", style = MaterialTheme.typography.titleMedium)
    Text(label, style = MaterialTheme.typography.bodyMedium)

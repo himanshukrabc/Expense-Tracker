@@ -1,6 +1,5 @@
 package com.example.expensetracker.ui
 
-import android.app.DatePickerDialog
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -28,6 +27,7 @@ import java.math.BigDecimal
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("sms", Context.MODE_PRIVATE)
     var enabled by remember { mutableStateOf(SmsIngestion.enabled(context)) }
+    var showDate by rememberSaveable { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -38,7 +38,7 @@ import java.math.BigDecimal
     var importDate by rememberSaveable { mutableStateOf(prefs.getString("importStartDate", null) ?: LocalDate.now().minusDays(30).toString()) }
     val work by WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("sms-import").collectAsState(initial = emptyList())
     val importing = work.any { !it.state.isFinished }
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    LedgerPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Live SMS", style = MaterialTheme.typography.titleMedium)
             Switch(checked = enabled, onCheckedChange = { checked ->
@@ -48,13 +48,7 @@ import java.math.BigDecimal
         }
         HorizontalDivider()
         OutlinedButton(enabled = !importing, modifier = Modifier.fillMaxWidth().testTag("importStartDate"), shape = MaterialTheme.shapes.small, onClick = {
-            val selected = LocalDate.parse(importDate)
-            DatePickerDialog(context, { _, year, month, day ->
-                importDate = LocalDate.of(year, month + 1, day).toString()
-                prefs.edit().putString("importStartDate", importDate).apply()
-            }, selected.year, selected.monthValue - 1, selected.dayOfMonth).apply {
-                datePicker.maxDate = System.currentTimeMillis()
-            }.show()
+            showDate = true
         }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Start date")
@@ -66,7 +60,7 @@ import java.math.BigDecimal
                 WorkManager.getInstance(context).enqueueUniqueWork("sms-import", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ImportSmsWorker>().setInputData(workDataOf(ImportSmsWorker.START_DATE to LocalDate.parse(importDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())).build())
                 status = "Import queued…"
             } else consent = true
-        }) { Text(if (importing) "Importing…" else "↓ Import messages") }
+        }) { LedgerIcon("Import"); Spacer(Modifier.width(8.dp)); Text(if (importing) "Importing…" else "Import messages") }
         val state = work.firstOrNull()?.state
         val feedback = when(state) {
             WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED -> ""
@@ -77,6 +71,11 @@ import java.math.BigDecimal
         if (feedback.isNotBlank()) Text(feedback, style = MaterialTheme.typography.bodySmall)
 
     } }
+    if(showDate) PeriodPickerDialog(LocalDate.parse(importDate), Period.Day, onDismiss = { showDate = false }, onSelected = {
+        importDate = minOf(it, LocalDate.now()).toString()
+        prefs.edit().putString("importStartDate", importDate).apply()
+        showDate = false
+    })
     if(consent) AlertDialog(onDismissRequest = { consent = false }, title = { Text("Allow SMS access?") },
         text = { Text("The app will read historical SMS when you import and collect new financial SMS while live capture is enabled. Recognized transactions are added automatically. You can stop capture here or revoke access in Android settings.") },
         confirmButton = { TextButton(onClick = { consent = false; launcher.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)) }) { Text("Continue") } },

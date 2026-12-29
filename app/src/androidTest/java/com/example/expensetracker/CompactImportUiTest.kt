@@ -18,7 +18,7 @@ class CompactImportUiTest {
         val key = MerchantRules.key(name)!!
         runBlocking { dao.saveRule(MerchantRule(key,"OUT",name,"Bills")) }
         try {
-            compose.onNodeWithText("Import",useUnmergedTree=true).performClick()
+            compose.onNodeWithTag("nav-Import").performClick()
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
             compose.onNodeWithTag("manualAmount").performTextInput("10.00")
             compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
@@ -42,7 +42,7 @@ class CompactImportUiTest {
         val name = "Compact entry $suffix"
         val category = "Compact category $suffix"
         try {
-            compose.onNodeWithText("Import",useUnmergedTree=true).performClick()
+            compose.onNodeWithTag("nav-Import").performClick()
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("categorySearch"))
             compose.onNodeWithTag("categorySearch").performClick().performTextInput(category)
             compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()

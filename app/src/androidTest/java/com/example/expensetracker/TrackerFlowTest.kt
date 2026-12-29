@@ -56,7 +56,7 @@ class TrackerFlowTest {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
   val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
   val name="Manual test ${System.currentTimeMillis()}"
-  compose.onNodeWithText("Import",useUnmergedTree=true).performClick()
+  compose.onNodeWithTag("nav-Import").performClick()
   compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
   compose.onNodeWithTag("manualAmount").performTextInput("125.50")
   compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
@@ -96,15 +96,15 @@ class TrackerFlowTest {
  }
  @Test fun bottomNavigationAndPeriods() {
   compose.onNodeWithTag("allTransactions").assertExists()
-  compose.onNodeWithText("Analytics", useUnmergedTree=true).performClick()
+  compose.onNodeWithTag("nav-Analytics").performClick()
   compose.onNodeWithText("Day").assertIsDisplayed()
   compose.onNodeWithText("Day").performClick()
-  compose.onNodeWithText("✓ Day").assertIsDisplayed()
+  compose.onNodeWithTag("period-Day").assertIsSelected()
   compose.onNodeWithText("Week").performClick()
-  compose.onNodeWithText("✓ Week").assertIsDisplayed()
+  compose.onNodeWithTag("period-Week").assertIsSelected()
   compose.onNodeWithText("Year").performClick()
-  compose.onNodeWithText("✓ Year").assertIsDisplayed()
-  compose.onNodeWithText("Import", useUnmergedTree=true).performClick()
+  compose.onNodeWithTag("period-Year").assertIsSelected()
+  compose.onNodeWithTag("nav-Import").performClick()
   compose.onNodeWithText("Live SMS").assertIsDisplayed()
  }
 }

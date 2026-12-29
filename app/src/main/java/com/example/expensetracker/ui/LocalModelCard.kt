@@ -18,7 +18,7 @@ fun LocalModelCard(model: LocalModelViewModel = viewModel()) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(model::importModel)
     }
-    Card(Modifier.fillMaxWidth()) {
+    LedgerPanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Analyze SMS locally", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

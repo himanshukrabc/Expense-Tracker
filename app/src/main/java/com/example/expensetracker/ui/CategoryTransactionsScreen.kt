@@ -47,16 +47,16 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
                 }
                 Column(Modifier.weight(1f)) {
                     Text(category, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${start.format(format)} – ${end.minusDays(1).format(format)}", modifier = Modifier.testTag("categoryPeriod"), style = MaterialTheme.typography.bodySmall)
+                    Text("${start.format(format)} – ${end.minusDays(1).format(format)}", modifier = Modifier.testTag("categoryPeriod"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         item {
             val amount = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).format(categoryTotal(rows, flow))
-            Card(Modifier.fillMaxWidth()) {
+            LedgerPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Total  $amount", modifier = Modifier.testTag("categoryTotal"), style = MaterialTheme.typography.headlineSmall)
-                    Text("${rows.size} transactions", style = MaterialTheme.typography.bodySmall)
+                    Text("${rows.size} transactions", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

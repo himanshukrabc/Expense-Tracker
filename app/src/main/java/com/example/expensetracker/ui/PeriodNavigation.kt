@@ -36,16 +36,17 @@ fun PeriodNavigation(date: LocalDate, period: Period, onSelected: (LocalDate) ->
             Period.Month -> start.minusMonths(1)
             Period.Year -> start.minusYears(1)
         }) }, modifier = Modifier.testTag("periodPrevious").semantics { contentDescription = "Previous ${period.name.lowercase()}" }) {
-            Text("‹", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+            LedgerIcon("Back", color = MaterialTheme.colorScheme.primary)
         }
         TextButton(onClick = { showPicker = true }, contentPadding = PaddingValues(horizontal = 4.dp),
             modifier = Modifier.weight(1f).testTag("periodPicker").semantics { contentDescription = "Choose ${period.name.lowercase()}: $label" }) {
             Text(label, textAlign = TextAlign.Center, maxLines = 2,
-                style = if(period == Period.Week) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge)
+                style = if(period == Period.Week) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(4.dp)); LedgerIcon("Down", modifier = Modifier.size(16.dp))
         }
         IconButton(onClick = { onSelected(periodEnd(start, period)) },
             modifier = Modifier.testTag("periodNext").semantics { contentDescription = "Next ${period.name.lowercase()}" }) {
-            Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+            LedgerIcon("Next", color = MaterialTheme.colorScheme.primary)
         }
     }
     if(showPicker) PeriodPickerDialog(date, period, onDismiss = { showPicker = false }, onSelected = {
@@ -56,7 +57,7 @@ fun PeriodNavigation(date: LocalDate, period: Period, onSelected: (LocalDate) ->
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PeriodPickerDialog(date: LocalDate, period: Period, onDismiss: () -> Unit, onSelected: (LocalDate) -> Unit) {
+fun PeriodPickerDialog(date: LocalDate, period: Period, onDismiss: () -> Unit, onSelected: (LocalDate) -> Unit) {
     if(period == Period.Day) {
         val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), yearRange = 1..9999)
         DatePickerDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("dayPickerDialog"),

@@ -57,10 +57,10 @@ class HomePeriodUiTest {
             scrollToName(currentName)
             compose.onNodeWithText(monthName).assertDoesNotExist()
             select("Day")
-            compose.onNodeWithText("Analytics",useUnmergedTree=true).performClick()
-            compose.onNodeWithText("✓ Month").assertExists()
-            compose.onNodeWithText("Home",useUnmergedTree=true).performClick()
-            compose.onNodeWithText("✓ Day").assertExists()
+            compose.onNodeWithTag("nav-Analytics").performClick()
+            compose.onNodeWithTag("period-Month").assertIsSelected()
+            compose.onNodeWithTag("nav-Home").performClick()
+            compose.onNodeWithTag("period-Day").assertIsSelected()
         } finally {
             runBlocking { dao.snapshot().filter { it.id in ids }.forEach { dao.delete(it) } }
         }
