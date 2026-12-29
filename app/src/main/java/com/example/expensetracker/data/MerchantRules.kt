@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.example.expensetracker.parser.ParseResult
 import com.example.expensetracker.parser.SmsParser
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
@@ -55,10 +56,17 @@ object MerchantRules {
         created
     }
 
-    suspend fun categorizeMonth(db: ExpenseDatabase, month: YearMonth): Int = db.withTransaction {
+    suspend fun categorizeMonth(db: ExpenseDatabase, month: YearMonth): Int =
+        categorizeRange(db, month.atDay(1), month.plusMonths(1).atDay(1))
+
+    suspend fun categorizeRange(db: ExpenseDatabase, start: LocalDate, end: LocalDate): Int = db.withTransaction {
+        require(end > start)
+        val zone = ZoneId.systemDefault()
+        val since = start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val until = end.atStartOfDay(zone).toInstant().toEpochMilli()
         val dao = db.transactions()
         var changed = 0
-        dao.snapshot().filter { inMonth(it, month) && it.tag == "Uncategorized" }.forEach { t ->
+        dao.snapshot().filter { it.recordedAt >= since && it.recordedAt < until && it.tag == "Uncategorized" }.forEach { t ->
             val rule = sourceKey(t)?.let { dao.rule(it, t.direction) }
             if (rule != null) {
                 dao.addTag(TagEntity(rule.tag))

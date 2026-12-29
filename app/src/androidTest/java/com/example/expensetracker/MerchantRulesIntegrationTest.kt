@@ -14,6 +14,24 @@ class MerchantRulesIntegrationTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private fun date(month: YearMonth) = month.atDay(5).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
+    @Test fun applyingRulesOnlyChangesTheSelectedDateRange() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, ExpenseDatabase::class.java).build()
+        try {
+            val dao = db.transactions()
+            val day = java.time.LocalDate.of(2026,12,5)
+            val zone = ZoneId.systemDefault()
+            dao.saveRule(MerchantRule("source store", "OUT", "Store", "Bills"))
+            val sample = TransactionEntity(amountMinor=10000,direction="OUT",merchant="Source Store",accountSuffix=null,
+                reference=null,messageHash="day1",originalMessage="INR 100 debited at Source Store.",
+                recordedAt=day.atStartOfDay(zone).toInstant().toEpochMilli())
+            val inside = dao.insert(sample)
+            val outside = dao.insert(sample.copy(messageHash="day2", recordedAt=day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()))
+            assertEquals(1,MerchantRules.categorizeRange(db,day,day.plusDays(1)))
+            assertEquals("Bills",dao.snapshot().single { it.id == inside }.tag)
+            assertEquals("Uncategorized",dao.snapshot().single { it.id == outside }.tag)
+        } finally { db.close() }
+    }
+
     @Test fun decemberLearningCategorizesNovemberAndFutureImportsWithoutOverwritingEdits() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, ExpenseDatabase::class.java).build()
         try {

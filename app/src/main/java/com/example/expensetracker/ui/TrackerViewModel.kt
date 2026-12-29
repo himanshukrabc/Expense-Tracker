@@ -27,13 +27,13 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
     val rules = dao.observeRules().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    fun applyRules(month: java.time.YearMonth) {
+    fun applyRules(start: java.time.LocalDate, end: java.time.LocalDate) {
         if (saving) return
         saving = true
         viewModelScope.launch {
             try {
-                val count = com.example.expensetracker.data.MerchantRules.categorizeMonth(ExpenseDatabase.get(getApplication()), month)
-                notice = "$count transactions categorized for $month."
+                val count = com.example.expensetracker.data.MerchantRules.categorizeRange(ExpenseDatabase.get(getApplication()), start, end)
+                notice = "$count transactions categorized for $start to ${end.minusDays(1)}."
             } catch (e: CancellationException) { throw e
             } catch (_: Exception) { notice = "Could not apply rules. Please try again."
             } finally { saving = false }

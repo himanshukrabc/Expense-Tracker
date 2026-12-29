@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.testTag
@@ -66,13 +67,16 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
 
 @Composable fun TrackerScreen(model: TrackerViewModel) {
  var tab by rememberSaveable { mutableStateOf("Home") }
+ val tabState = rememberSaveableStateHolder()
  MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF087E72), background = Color(0xFFF4F6F4))) {
   Scaffold(bottomBar = {
    NavigationBar { listOf("Home" to "⌂", "Analytics" to "▥", "Import" to "↓").forEach { (name, icon) ->
     NavigationBarItem(selected = tab == name, onClick = { tab = name }, icon = { Text(icon, style = MaterialTheme.typography.headlineSmall) }, label = { Text(name) })
    } }
   }) { insets -> Box(Modifier.padding(insets)) {
-   if(tab == "Import") ImportScreen(model) else LedgerScreen(model, tab == "Analytics")
+   tabState.SaveableStateProvider(tab) {
+    if(tab == "Import") ImportScreen(model) else LedgerScreen(model, tab == "Analytics")
+   }
   } }
  }
 }
@@ -85,8 +89,8 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  var period by rememberSaveable(analytics) { mutableStateOf(Period.Month) }
  var needsReview by rememberSaveable { mutableStateOf(false) }
  var editId by rememberSaveable { mutableStateOf<Long?>(null) }
- val start = periodStart(LocalDate.parse(dateText), if(analytics) period else Period.Month)
- val end = periodEnd(start, if(analytics) period else Period.Month)
+ val start = periodStart(LocalDate.parse(dateText), period)
+ val end = periodEnd(start, period)
  var selectedCategory by rememberSaveable(analytics, start.toString(), period.name) { mutableStateOf<String?>(null) }
  var selectedIncome by rememberSaveable(analytics, start.toString(), period.name) { mutableStateOf(false) }
  val overviewState = rememberLazyListState()
@@ -103,12 +107,12 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    onApprove = { model.approveTransaction(it.id) }, onExclude = { t, excluded -> model.setExcluded(t.id, excluded) })
  } else {
  LazyColumn(state = overviewState, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-  if(analytics) item {
+  item {
    Row { Period.entries.forEach { value -> TextButton(onClick = { period = value }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
   }
   item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-   TextButton(onClick = { dateText = when(if(analytics) period else Period.Month) { Period.Day -> start.minusDays(1); Period.Week -> start.minusWeeks(1); Period.Month -> start.minusMonths(1); Period.Year -> start.minusYears(1) }.toString() }) { Text("‹ Previous") }
-   Text(start.format(DateTimeFormatter.ofPattern(if(!analytics || period == Period.Month) "MMM yyyy" else if(period == Period.Year) "yyyy" else "dd MMM yyyy")), Modifier.padding(top = 12.dp))
+   TextButton(onClick = { dateText = when(period) { Period.Day -> start.minusDays(1); Period.Week -> start.minusWeeks(1); Period.Month -> start.minusMonths(1); Period.Year -> start.minusYears(1) }.toString() }) { Text("‹ Previous") }
+   Text(start.format(DateTimeFormatter.ofPattern(if(period == Period.Month) "MMM yyyy" else if(period == Period.Year) "yyyy" else "dd MMM yyyy")), Modifier.padding(top = 12.dp))
    TextButton(onClick = { dateText = end.toString() }) { Text("Next ›") }
   } }
   item { Card(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -140,7 +144,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   if (!analytics) {
   item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
    Text("Transactions", style = MaterialTheme.typography.titleLarge)
-   if(rules.isNotEmpty()) TextButton(enabled = !model.saving, onClick = { model.applyRules(YearMonth.from(start)) }, modifier = Modifier.testTag("applyMerchantRules")) { Text("Apply rules") }
+   if(rules.isNotEmpty()) TextButton(enabled = !model.saving, onClick = { model.applyRules(start, end) }, modifier = Modifier.testTag("applyMerchantRules")) { Text("Apply rules") }
   } }
   model.notice?.let { note -> item { Text(note, style = MaterialTheme.typography.bodySmall) } }
   item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,7 +152,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    FilterChip(selected = needsReview, onClick = { needsReview = true }, label = { Text("Needs review · ${rows.count { !it.reviewed }}") }, modifier = Modifier.testTag("needsReview"))
   } }
   val visible = if(needsReview) rows.filter { !it.reviewed } else rows
-  if(visible.isEmpty()) item { Text(if(needsReview) "All transactions reviewed this month." else "No transactions here yet. Use Import to add your messages.") }
+  if(visible.isEmpty()) item { Text(if(needsReview) "All transactions reviewed for this period." else "No transactions here yet. Use Import to add your messages.") }
   items(visible, key = { it.id }) { t ->
    TransactionCard(t, onEdit = { editId = t.id }, onApprove = { model.approveTransaction(t.id) }, onExclude = { model.setExcluded(t.id, it) })
   }
