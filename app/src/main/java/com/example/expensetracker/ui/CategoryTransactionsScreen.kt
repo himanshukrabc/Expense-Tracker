@@ -29,7 +29,7 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
     onApprove: (TransactionEntity) -> Unit, onExclude: (TransactionEntity, Boolean) -> Unit) {
     val format = DateTimeFormatter.ofPattern("dd MMM yyyy")
     LazyColumn(Modifier.fillMaxSize().testTag("categoryDrilldown"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("categoryBack")
@@ -45,14 +45,16 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
                         drawPath(chevron, color, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
                     }
                 }
-                Text(category, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.weight(1f)) {
+                    Text(category, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${start.format(format)} – ${end.minusDays(1).format(format)}", modifier = Modifier.testTag("categoryPeriod"), style = MaterialTheme.typography.bodySmall)
+                }
             }
-            Text("${start.format(format)} – ${end.minusDays(1).format(format)}", modifier = Modifier.testTag("categoryPeriod"), style = MaterialTheme.typography.bodySmall)
         }
         item {
             val amount = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).format(categoryTotal(rows, flow))
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Total  $amount", modifier = Modifier.testTag("categoryTotal"), style = MaterialTheme.typography.headlineSmall)
                     Text("${rows.size} transactions", style = MaterialTheme.typography.bodySmall)
                 }

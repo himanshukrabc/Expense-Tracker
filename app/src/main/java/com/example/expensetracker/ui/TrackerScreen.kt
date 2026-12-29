@@ -58,7 +58,7 @@ fun money(amountMinor: Long): String = NumberFormat.getCurrencyInstance(Locale.f
 @Composable
 fun ImportScreen(model: TrackerViewModel) {
  MaterialTheme {
-  LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+  LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
    item { SmsControls() }
    item { LocalModelCard() }
    model.notice?.let { note -> item { Text(note) } }

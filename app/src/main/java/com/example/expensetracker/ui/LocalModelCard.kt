@@ -18,16 +18,15 @@ fun LocalModelCard(model: LocalModelViewModel = viewModel()) {
         uri?.let(model::importModel)
     }
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Analyze SMS locally", style = MaterialTheme.typography.titleMedium)
             Text("Offline preview · Does not add or edit transactions.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !model.busy,
                 modifier = Modifier.fillMaxWidth().testTag("importLocalModel")) {
-                Text(if (model.modelReady) "Replace local model" else "Choose .litertlm model")
+                Text(if (model.modelReady) "Model ready · Replace" else "Choose .litertlm model")
             }
-            if (model.modelReady) Text("Model available on this device", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(value = model.sms, onValueChange = model::editSms,
-                label = { Text("Paste an SMS") }, minLines = 3, maxLines = 6, enabled = !model.busy,
+                label = { Text("Paste an SMS") }, minLines = 2, maxLines = 4, enabled = !model.busy,
                 modifier = Modifier.fillMaxWidth().testTag("localModelSms"))
             Button(onClick = model::analyze, enabled = model.modelReady && model.sms.isNotBlank() && !model.busy,
                 modifier = Modifier.fillMaxWidth().testTag("analyzeLocalSms")) {

@@ -13,6 +13,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import androidx.compose.ui.Alignment
 
 @Composable fun ManualTransactionForm(model: TrackerViewModel) {
  val context = LocalContext.current
@@ -25,19 +27,23 @@ import java.time.LocalDate
  var tag by rememberSaveable { mutableStateOf("Uncategorized") }
  val categories = transactions.map { it.tag } + custom.map { it.name }.filter { name -> transactions.none { it.tag.equals(name, true) } }
  Card(Modifier.fillMaxWidth()) {
-  Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+  Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
    Text("Add transaction", style = MaterialTheme.typography.titleMedium)
    CategorySearch(tag, categories, transactions.map { it.tag }) { tag = it }
    OutlinedTextField(amount, { amount = it }, label = { Text("Amount (INR)") }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().testTag("manualAmount"))
-   Row { TextButton(onClick = { direction = "OUT" }) { Text(if(direction == "OUT") "✓ Money out" else "Money out") }
-    TextButton(onClick = { direction = "IN" }) { Text(if(direction == "IN") "✓ Money in" else "Money in") } }
+   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row {
+     TextButton(onClick = { direction = "OUT" }) { Text(if(direction == "OUT") "✓ Money out" else "Money out") }
+     TextButton(onClick = { direction = "IN" }) { Text(if(direction == "IN") "✓ Money in" else "Money in") }
+    }
+    TextButton(onClick = {
+     val selected = LocalDate.parse(date)
+     DatePickerDialog(context, { _, year, month, day -> date = LocalDate.of(year, month+1, day).toString() }, selected.year, selected.monthValue-1, selected.dayOfMonth).show()
+    }, modifier = Modifier.testTag("manualDate")) { Text(LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy")) + " ▾", maxLines = 1) }
+   }
    OutlinedTextField(merchant, { merchant = it.take(100) }, label = { Text("Merchant or description") }, singleLine = true,
     modifier = Modifier.fillMaxWidth().testTag("manualMerchant"))
-   TextButton(onClick = {
-    val selected = LocalDate.parse(date)
-    DatePickerDialog(context, { _, year, month, day -> date = LocalDate.of(year, month+1, day).toString() }, selected.year, selected.monthValue-1, selected.dayOfMonth).show()
-   }) { Text("Date: $date · Change") }
    Button(onClick = { model.saveManual(amount, direction, merchant, date, tag) { amount = ""; merchant = "" } },
     enabled = amount.isNotBlank() && !model.saving, modifier = Modifier.fillMaxWidth().testTag("manualSave")) {
     Text(if(model.saving) "Saving…" else "Add transaction")

@@ -38,7 +38,7 @@ import java.math.BigDecimal
     var importDate by rememberSaveable { mutableStateOf(prefs.getString("importStartDate", null) ?: LocalDate.now().minusDays(30).toString()) }
     val work by WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow("sms-import").collectAsState(initial = emptyList())
     val importing = work.any { !it.state.isFinished }
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Live SMS", style = MaterialTheme.typography.titleMedium)
             Switch(checked = enabled, onCheckedChange = { checked ->
