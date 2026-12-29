@@ -48,10 +48,17 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
                 Text(category, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text("${start.format(format)} – ${end.minusDays(1).format(format)}", modifier = Modifier.testTag("categoryPeriod"), style = MaterialTheme.typography.bodySmall)
-            val amount = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).format(categoryTotal(rows, flow))
-            Text("${if(flow == CategoryFlow.Income) "Inflow" else "Category total"} · $amount", modifier = Modifier.testTag("categoryTotal"), style = MaterialTheme.typography.titleLarge)
-            Text("${rows.size} transactions", style = MaterialTheme.typography.bodySmall)
         }
+        item {
+            val amount = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).format(categoryTotal(rows, flow))
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Total  $amount", modifier = Modifier.testTag("categoryTotal"), style = MaterialTheme.typography.headlineSmall)
+                    Text("${rows.size} transactions", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        item { Text("Transactions", style = MaterialTheme.typography.titleLarge) }
         if(rows.isEmpty()) item { Text("No transactions in this category for this period.") }
         items(rows, key = { it.id }) { t ->
             TransactionCard(t, onEdit = { onEdit(t) }, onApprove = { onApprove(t) }, onExclude = { onExclude(t, it) })
