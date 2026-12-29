@@ -6,10 +6,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,10 +29,12 @@ fun TransactionCard(t: TransactionEntity, onEdit: () -> Unit, onApprove: () -> U
                 Text("${transactionDate(t)} - ${t.tag}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if(!t.reviewed) TextButton(onClick = onApprove, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier.height(32.dp).testTag("approve-${t.id}")) { Text("Approve", style = MaterialTheme.typography.labelMedium) }
-                Box(Modifier.size(width = 48.dp, height = 24.dp), contentAlignment = Alignment.Center) {
-                    Switch(checked = t.treatment == "EXCLUDED", onCheckedChange = onExclude,
-                        modifier = Modifier.requiredSize(48.dp).scale(0.65f).testTag("exclude-${t.id}")
-                            .semantics { contentDescription = "Exclude transaction from totals" })
+                val included = t.treatment != "EXCLUDED"
+                TextButton(onClick = { onExclude(included) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    modifier = Modifier.height(24.dp).testTag("inclusion-${t.id}")
+                        .semantics { stateDescription = if(included) "Included in totals" else "Excluded from totals" }) {
+                    Text(if(included) "Included" else "Excluded", style = MaterialTheme.typography.labelMedium,
+                        color = if(included) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

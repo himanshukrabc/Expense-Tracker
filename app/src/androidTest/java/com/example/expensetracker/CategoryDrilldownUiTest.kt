@@ -57,10 +57,10 @@ class CategoryDrilldownUiTest {
             compose.waitUntil(5000) { runBlocking { dao.snapshot().first { it.id == first }.tag == moved } }
             compose.onNodeWithText("Drill renamed $suffix").assertDoesNotExist()
             compose.onNodeWithTag("categoryTotal").assertTextContains("50.00",substring=true)
-            compose.onNodeWithTag("exclude-$second").performClick()
+            compose.onNodeWithTag("inclusion-$second").performClick()
             compose.waitUntil(5000) { runBlocking { dao.snapshot().first { it.id == second }.treatment == "EXCLUDED" } }
             compose.onNodeWithText(secondName).assertExists()
-            compose.onNodeWithTag("exclude-$second").performClick()
+            compose.onNodeWithTag("inclusion-$second").performClick()
             compose.waitUntil(5000) { runBlocking { dao.snapshot().first { it.id == second }.treatment == "NORMAL" } }
             compose.onNodeWithTag("categoryBack").performClick()
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("✓ Day"))

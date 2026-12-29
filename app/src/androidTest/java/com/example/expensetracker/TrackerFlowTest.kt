@@ -79,18 +79,18 @@ class TrackerFlowTest {
    com.example.expensetracker.data.MerchantRules.key(name)?.let { dao.deleteRule(it, "OUT") }
   }
  }
- @Test fun excludeTogglePersistsAndRestoresRefund() {
+ @Test fun inclusionTextPersistsAndRestoresRefund() {
   val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
   val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
   val id=kotlinx.coroutines.runBlocking { dao.insert(com.example.expensetracker.data.TransactionEntity(amountMinor=5000,direction="IN",merchant="Exclude test",accountSuffix=null,reference=null,messageHash="exclude-${System.currentTimeMillis()}",originalMessage="Synthetic refund",treatment="REFUND")) }
   compose.waitForIdle()
-  compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("exclude-$id"))
-  compose.onNodeWithTag("exclude-$id").performClick()
+  compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("inclusion-$id"))
+  compose.onNodeWithTag("inclusion-$id").performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().single { it.id==id }.treatment=="EXCLUDED" } }
   compose.activityRule.scenario.recreate()
   compose.waitForIdle()
-  compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("exclude-$id"))
-  compose.onNodeWithTag("exclude-$id").assertIsOn().performClick()
+  compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("inclusion-$id"))
+  compose.onNodeWithTag("inclusion-$id").assertTextContains("Excluded").performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().single { it.id==id }.treatment=="REFUND" } }
   kotlinx.coroutines.runBlocking { dao.delete(dao.snapshot().single { it.id==id }) }
  }
