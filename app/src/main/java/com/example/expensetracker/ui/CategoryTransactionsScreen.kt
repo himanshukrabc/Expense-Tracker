@@ -28,8 +28,8 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
     rows: List<TransactionEntity>, onBack: () -> Unit, onEdit: (TransactionEntity) -> Unit,
     onApprove: (TransactionEntity) -> Unit, onExclude: (TransactionEntity, Boolean) -> Unit) {
     val format = DateTimeFormatter.ofPattern("dd MMM yyyy")
-    LazyColumn(Modifier.fillMaxSize().testTag("categoryDrilldown"), contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("categoryDrilldown"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("categoryBack")
@@ -52,7 +52,7 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
         item {
             val amount = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).format(categoryTotal(rows, flow))
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Total  $amount", modifier = Modifier.testTag("categoryTotal"), style = MaterialTheme.typography.headlineSmall)
                     Text("${rows.size} transactions", style = MaterialTheme.typography.bodySmall)
                 }

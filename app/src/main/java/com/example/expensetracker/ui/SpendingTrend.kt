@@ -36,10 +36,10 @@ fun spendingSeries(rows: List<TransactionEntity>, start: LocalDate, period: Peri
  val label = chosen?.let { "${it.first.format(dateFormat)} · ${currency(it.second)}" } ?: "Net spending · ${currency(points.fold(BigDecimal.ZERO) { sum, point -> sum + point.second })}"
  val accent = MaterialTheme.colorScheme.primary
  Card(Modifier.fillMaxWidth()) {
-  Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+  Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
    Text("Spending trend", style = MaterialTheme.typography.titleMedium)
    Text(label, style = MaterialTheme.typography.bodyMedium)
-   Canvas(Modifier.fillMaxWidth().height(120.dp).semantics {
+   Canvas(Modifier.fillMaxWidth().height(100.dp).semantics {
     contentDescription = "Spending trend. " + points.filter { it.second.signum() != 0 }.joinToString { "${it.first.format(dateFormat)}: ${currency(it.second)}" }
    }.pointerInput(points) {
     detectTapGestures { position ->

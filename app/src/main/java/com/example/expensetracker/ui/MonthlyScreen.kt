@@ -106,12 +106,14 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    onBack = { selectedCategory = null }, onEdit = { editId = it.id },
    onApprove = { model.approveTransaction(it.id) }, onExclude = { t, excluded -> model.setExcluded(t.id, excluded) })
  } else {
- LazyColumn(state = overviewState, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+ LazyColumn(state = overviewState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
   item {
-   Row { Period.entries.forEach { value -> TextButton(onClick = { period = value }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
+   Column {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Period.entries.forEach { value -> TextButton(onClick = { period = value }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
+    PeriodNavigation(LocalDate.parse(dateText), period) { dateText = it.toString() }
+   }
   }
-  item { PeriodNavigation(LocalDate.parse(dateText), period) { dateText = it.toString() } }
-  item { Card(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+  item { Card(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
    Text("Inflow  ${formatted(summary.income)}")
    Text("Money spent  ${formatted(summary.spending)}", style = MaterialTheme.typography.headlineSmall)
    Text("Investment  ${formatted(investment)}")
@@ -121,7 +123,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    val groups = rows.filter { it.treatment != "EXCLUDED" && (it.direction == "OUT" || it.treatment == "REFUND") }.groupBy { it.tag }.mapValues { totals(it.value).let { total -> total.spending + total.allocations } }.toList().sortedByDescending { it.second }
    if(groups.isNotEmpty()) item { Text("Spending by category", style = MaterialTheme.typography.titleLarge) }
    items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth().testTag("spending-category-$tag").clickable { selectedIncome = false; selectedCategory = tag }) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
      Text("$tag · ${formatted(value)}")
      val max = groups.maxOfOrNull { it.second.abs() } ?: BigDecimal.ONE
      LinearProgressIndicator(progress = { if(max.signum() == 0) 0f else (value.abs().toDouble() / max.toDouble()).toFloat() }, modifier = Modifier.fillMaxWidth())
@@ -131,7 +133,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    if(incomeGroups.isNotEmpty()) {
     item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
     items(incomeGroups) { (tag, entries) -> Card(Modifier.fillMaxWidth().testTag("income-category-$tag").clickable { selectedIncome = true; selectedCategory = tag }) {
-     Text("$tag · ${formatted(totals(entries).income)}", Modifier.padding(16.dp))
+     Text("$tag · ${formatted(totals(entries).income)}", Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
     } }
    }
    if(groups.isNotEmpty()) item { SpendingTrend(spendingSeries(rows, start, period), period) }
