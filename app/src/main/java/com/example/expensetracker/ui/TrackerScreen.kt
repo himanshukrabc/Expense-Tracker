@@ -26,6 +26,5 @@ fun ImportScreen(model: TrackerViewModel) {
    } }
    item { SmsControls() }
    item { ManualTransactionForm(model) }
-   item { LocalModelCard() }
   }
 }

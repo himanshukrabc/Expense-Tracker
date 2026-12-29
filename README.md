@@ -56,14 +56,6 @@ Transaction details allows correcting Money out / Money in alongside name and ca
 
 Category selection shows up to eight wrapping quick-select chips ranked by usage, followed by a search/add field. Only categories used in saved transactions appear as shortcuts, ranked by transaction count with alphabetical tie breaking. Counts update as transactions are edited or deleted; Uncategorized is omitted. The selected category is shown in the label and highlighted when it is among the top eight.
 
-## Local model preview
-
-Import includes **Analyze SMS locally**. Choose a `.litertlm` file with Android’s file picker, paste one SMS (up to 3000 characters), and tap Analyze. The file is copied into app-private storage; a bad import leaves the previous model intact. Import and inference run off the UI thread. The screen shows progress and selectable raw model output, and survives rotation through an activity-scoped ViewModel. Editing the SMS clears its prior output.
-
-The model is not bundled in the APK and is not fetched by the app. LiteRT-LM 0.16.1 runs it on CPU, with a 2048-token context and 256 output-token cap. Each analysis closes its engine and conversation afterward. The test screen has no write path to the transactions database. No Internet permission is requested.
-
-Validation: model-storage tests cover rejected/truncated imports and replacement; UI tests cover the input and disabled Analyze button; real inference uses the downloaded Gemma 3 1B INT4 model. **Known accuracy limitation:** in the GROWW ACH debit sample, the revised prompt returned the correct amount (8000) and direction (OUT), but incorrectly named HDFC Bank as the merchant. This is a preview feature, not an automatic classification pipeline.
-
 ## Remembered merchant rules
 
 Room schema 4 adds a merchant_rules table and a non-destructive 3→4 migration. Rules store the normalized original SMS merchant, money direction, preferred name, and category. Matching folds case and repeated spaces, uses exact merchant identities, and skips generic Payment names. Money in and money out are separate identities. New live SMS and historical imports both apply matching rules before insertion; duplicates remain protected by the existing ingestion checks. Unknown merchants remain Uncategorized.
@@ -84,7 +76,7 @@ Home and Analytics keep their own picker/date selections and scroll state when s
 
 Tap the date/range between the navigation chevrons on Home or Analytics to choose a period. Day opens a calendar; Week lists Monday–Sunday ranges for the browsed month; Month shows a month grid with a year selector; Year shows a year grid. Week headers include both complete dates and years (for example, 28 Dec, 2026 - 3 Jan, 2027). Choose commits a selection and Cancel leaves the existing range unchanged. Calendar-day selections use UTC picker milliseconds converted back to a LocalDate to avoid timezone date shifts.
 
-Import uses compact outlined inputs without extra floating-label space, denser quick-category rows, and a model-file action beside the local-analyzer heading. The single-line inputs retain a 48dp minimum height; multiline SMS input starts at 64dp. Category editing outside Import keeps its normal-size controls. Manual form feedback appears once, inside its card.
+Import uses compact outlined inputs without extra floating-label space, denser quick-category rows,. The single-line inputs retain a 48dp minimum height. Category editing outside Import keeps its normal-size controls. Manual form feedback appears once, inside its card.
 
 Rule application is automatic: live/history SMS uses rules on ingestion; the tracker backfills matching Uncategorized history at startup; and saving a user assignment immediately fills matching Uncategorized entries across history. A guarded SQL update protects existing assignments. Manual entries with no chosen category also use a matching saved rule by default. Automatic categorization never approves a transaction.
 

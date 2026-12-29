@@ -4,7 +4,7 @@ The selected design uses a near-black canvas (`#05070B`), slate surfaces (`#1115
 
 The appearance icon opens System / Light / Dark. The preference is stored locally and survives activity recreation. System is the default. Status and navigation bar icon contrast follows the selected appearance.
 
-Home emphasizes Money spent, with Inflow and Investment beneath it. Compact transaction cards retain the New badge, Approve action, and tappable Included / Excluded status. Add transaction opens Import. Analytics uses bordered category cards with drill-down arrows and a spending-share bar; Investment, Savings, and CC show “Outside spending total” instead of a spending-share bar. The Import page contains SMS import, manual entry, and the existing optional local-model preview.
+Home emphasizes Money spent, with Inflow and Investment beneath it. Compact transaction cards retain the New badge, Approve action, and tappable Included / Excluded status. Add transaction opens Import. Analytics uses bordered category cards with drill-down arrows and a spending-share bar; Investment, Savings, and CC show “Outside spending total” instead of a spending-share bar. The Import page contains SMS import and manual entry.
 
 Both ledger screens retain Day / Week / Month / Year controls, previous/next navigation, and period-specific pickers. Manual and import dates use the same themed calendar dialog. Import dates later than today are disabled.
 
@@ -21,3 +21,7 @@ The sheet uses a consistent 500dp content height on normal phones, constrained t
 Import and manual-entry dates use the same sheet, locked to Day. Future import dates are visibly disabled and cannot be applied; manual dates remain unrestricted. Original date-dialog implementations have been removed.
 
 Tests cover fixed dimensions across reporting modes, cancel/apply behavior, filtering actual transactions, independent tab state, leap days, cross-year weeks, day-only form fields, and future import-date restrictions.
+
+## Local AI removal
+
+The optional local-model preview, model importer, and LiteRT-LM runtime have been removed. On startup, the app deletes its old `files/local-model` directory to reclaim imported model copies, including partial imports. Original model files outside the app are untouched. SMS parsing, learned merchant rules, and transaction storage remain independent of this removed feature.
