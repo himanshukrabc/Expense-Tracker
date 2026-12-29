@@ -110,11 +110,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   item {
    Row { Period.entries.forEach { value -> TextButton(onClick = { period = value }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
   }
-  item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-   TextButton(onClick = { dateText = when(period) { Period.Day -> start.minusDays(1); Period.Week -> start.minusWeeks(1); Period.Month -> start.minusMonths(1); Period.Year -> start.minusYears(1) }.toString() }) { Text("‹ Previous") }
-   Text(start.format(DateTimeFormatter.ofPattern(if(period == Period.Month) "MMM yyyy" else if(period == Period.Year) "yyyy" else "dd MMM yyyy")), Modifier.padding(top = 12.dp))
-   TextButton(onClick = { dateText = end.toString() }) { Text("Next ›") }
-  } }
+  item { PeriodNavigation(LocalDate.parse(dateText), period) { dateText = it.toString() } }
   item { Card(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
    Text("Inflow  ${formatted(summary.income)}")
    Text("Money spent  ${formatted(summary.spending)}", style = MaterialTheme.typography.headlineSmall)
