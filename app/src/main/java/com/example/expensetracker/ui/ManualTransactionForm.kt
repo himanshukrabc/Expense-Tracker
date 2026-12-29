@@ -27,10 +27,10 @@ import androidx.compose.ui.Alignment
  var tag by rememberSaveable { mutableStateOf("Uncategorized") }
  val categories = transactions.map { it.tag } + custom.map { it.name }.filter { name -> transactions.none { it.tag.equals(name, true) } }
  Card(Modifier.fillMaxWidth()) {
-  Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+  Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
    Text("Add transaction", style = MaterialTheme.typography.titleMedium)
-   CategorySearch(tag, categories, transactions.map { it.tag }) { tag = it }
-   OutlinedTextField(amount, { amount = it }, label = { Text("Amount (INR)") }, singleLine = true,
+   CategorySearch(tag, categories, transactions.map { it.tag }, compact = true) { tag = it }
+   CompactTextField(amount, { amount = it }, label = "Amount (INR)", singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().testTag("manualAmount"))
    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
     Row {
@@ -42,7 +42,7 @@ import androidx.compose.ui.Alignment
      DatePickerDialog(context, { _, year, month, day -> date = LocalDate.of(year, month+1, day).toString() }, selected.year, selected.monthValue-1, selected.dayOfMonth).show()
     }, modifier = Modifier.testTag("manualDate")) { Text(LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy")) + " ▾", maxLines = 1) }
    }
-   OutlinedTextField(merchant, { merchant = it.take(100) }, label = { Text("Merchant or description") }, singleLine = true,
+   CompactTextField(merchant, { merchant = it.take(100) }, label = "Merchant or description", singleLine = true,
     modifier = Modifier.fillMaxWidth().testTag("manualMerchant"))
    Button(onClick = { model.saveManual(amount, direction, merchant, date, tag) { amount = ""; merchant = "" } },
     enabled = amount.isNotBlank() && !model.saving, modifier = Modifier.fillMaxWidth().testTag("manualSave")) {

@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun CategorySearch(selected: String, history: List<String>, transactionTags: List<String>, onSelected: (String) -> Unit) {
+@Composable fun CategorySearch(selected: String, history: List<String>, transactionTags: List<String>, compact: Boolean = false, onSelected: (String) -> Unit) {
  val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
  var search by remember { mutableStateOf("") }
  var expanded by remember { mutableStateOf(false) }
@@ -19,17 +19,22 @@ import androidx.compose.ui.unit.dp
  val matches = categories.filter { it.contains(query, ignoreCase = true) }
  Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
  Text(if(selected == "Uncategorized") "Category" else "Category · $selected", style = MaterialTheme.typography.labelMedium)
+ CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides if(compact) 36.dp else 48.dp) {
  FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
   quick.forEach { name ->
    FilterChip(selected = name.equals(selected, true), onClick = { onSelected(name); expanded = false; search = ""; focusManager.clearFocus() },
     label = { Text(name) }, modifier = Modifier.testTag("quickCategory-$name"))
   }
  }
+ }
  ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = {
   if (!expanded) search = ""
   expanded = !expanded
  }, modifier = Modifier.fillMaxWidth()) {
-  OutlinedTextField(
+  if(compact) CompactTextField(value = search, onValueChange = { search = it.take(40); expanded = true },
+   label = "Search or add category", trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+   modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable).testTag("categorySearch"))
+  else OutlinedTextField(
    value = search,
    onValueChange = { search = it.take(40); expanded = true },
    label = { Text("Search or add category") },
