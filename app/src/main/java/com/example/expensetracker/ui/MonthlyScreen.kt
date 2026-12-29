@@ -68,6 +68,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
 
 @Composable fun TrackerScreen(model: TrackerViewModel) {
  var tab by rememberSaveable { mutableStateOf("Home") }
+ var adding by rememberSaveable { mutableStateOf(false) }
  val tabState = rememberSaveableStateHolder()
  TrackerTheme {
   Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
@@ -84,9 +85,10 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    }
   }) { insets -> Box(Modifier.padding(insets)) {
    tabState.SaveableStateProvider(tab) {
-    if(tab == "Import") ImportScreen(model) else LedgerScreen(model, tab == "Analytics", onAdd = { tab = "Import" })
+    if(tab == "Import") ImportScreen(onAdd = { adding = true }) else LedgerScreen(model, tab == "Analytics", onAdd = { adding = true })
    }
   } }
+  if(adding) ManualTransactionSheet(model, onDismiss = { adding = false })
  }
 }
 
@@ -166,7 +168,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   if (!analytics) {
   item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
    Text("Transactions", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-   TextButton(onClick = onAdd) { LedgerIcon("Add"); Spacer(Modifier.width(4.dp)); Text("Add transaction") }
+   OutlinedButton(onClick = onAdd, shape = MaterialTheme.shapes.small, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp), modifier = Modifier.testTag("homeAddTransaction")) { LedgerIcon("Add", modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Add") }
   } }
   model.notice?.let { note -> item { Text(note, style = MaterialTheme.typography.bodySmall) } }
   item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

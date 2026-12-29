@@ -44,7 +44,7 @@ Unit tests cover parser edge cases, period boundaries, refunds, transfer exclusi
 
 ## Manual transactions
 
-In Import, use Add transaction manually for cash payments or missing transactions. Enter a positive INR amount (at most two decimals), money in/out, merchant/description, transaction date, and a standard or custom category. Date defaults to today. Each manual entry has its own identity, is saved locally, and contributes to Home and Analytics for its chosen calendar period. Original evidence is labeled Added manually.
+Use Add on Home or Add transaction in Import for cash payments or missing transactions. Both open a compact bottom sheet with a fixed Save transaction button. Enter a positive INR amount (at most two decimals), money in/out, merchant/description, transaction date, and a standard or custom category. Date defaults to today. Each manual entry has its own identity, is saved locally, and contributes to Home and Analytics for its chosen calendar period. Original evidence is labeled Added manually.
 
 ## Searchable category picker
 

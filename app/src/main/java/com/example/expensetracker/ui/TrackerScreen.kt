@@ -17,7 +17,7 @@ fun money(amountMinor: Long): String = NumberFormat.getCurrencyInstance(Locale.f
 }.format(BigDecimal.valueOf(amountMinor, 2))
 
 @Composable
-fun ImportScreen(model: TrackerViewModel) {
+fun ImportScreen(onAdd: () -> Unit) {
 
   LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
    item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -25,6 +25,6 @@ fun ImportScreen(model: TrackerViewModel) {
     AppearanceButton()
    } }
    item { SmsControls() }
-   item { ManualTransactionForm(model) }
+   item { ManualEntryAction(onAdd) }
   }
 }

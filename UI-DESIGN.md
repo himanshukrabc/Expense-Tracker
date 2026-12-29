@@ -4,7 +4,7 @@ The selected design uses a near-black canvas (`#05070B`), slate surfaces (`#1115
 
 The appearance icon opens System / Light / Dark. The preference is stored locally and survives activity recreation. System is the default. Status and navigation bar icon contrast follows the selected appearance.
 
-Home emphasizes Money spent, with Inflow and Investment beneath it. Compact transaction cards retain the New badge, Approve action, and tappable Included / Excluded status. Add transaction opens Import. Analytics uses bordered category cards with drill-down arrows and a spending-share bar; Investment, Savings, and CC show “Outside spending total” instead of a spending-share bar. The Import page contains SMS import and manual entry.
+Home emphasizes Money spent, with Inflow and Investment beneath it. Compact transaction cards retain the New badge, Approve action, and tappable Included / Excluded status. The compact Add button opens manual entry directly. Analytics uses bordered category cards with drill-down arrows and a spending-share bar; Investment, Savings, and CC show “Outside spending total” instead of a spending-share bar. The Import page contains SMS import and a compact action for manual entry.
 
 Both ledger screens retain Day / Week / Month / Year controls, previous/next navigation, and period-specific pickers. Manual and import dates use the same themed calendar dialog. Import dates later than today are disabled.
 
@@ -25,3 +25,7 @@ Tests cover fixed dimensions across reporting modes, cancel/apply behavior, filt
 ## Local AI removal
 
 The optional local-model preview, model importer, and LiteRT-LM runtime have been removed. On startup, the app deletes its old `files/local-model` directory to reclaim imported model copies, including partial imports. Original model files outside the app are untouched. SMS parsing, learned merchant rules, and transaction storage remain independent of this removed feature.
+
+## Manual-entry sheet
+
+Home's outlined Add button and Import's Add transaction row open the same manual-entry bottom sheet. The form emphasizes the INR amount, provides a two-part Money out / Money in control, merchant input, usage-ranked category shortcuts with search/add, and a date row using the unified picker. Save transaction stays in the footer while fields scroll. Validation errors keep the sheet open; a successful save closes it and preserves the unapproved transaction flow. Cancel discards the unsaved draft. Rotation retains the in-progress fields.

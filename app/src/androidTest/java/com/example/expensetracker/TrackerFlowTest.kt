@@ -57,7 +57,8 @@ class TrackerFlowTest {
   val dao=com.example.expensetracker.data.ExpenseDatabase.get(context).transactions()
   val name="Manual test ${System.currentTimeMillis()}"
   compose.onNodeWithTag("nav-Import").performClick()
-  compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
+  compose.onNodeWithTag("manualEntry").performClick()
+  compose.onNodeWithTag("manualFields").performScrollToNode(hasTestTag("manualAmount"))
   compose.onNodeWithTag("manualAmount").performTextInput("125.50")
   compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
   if (compose.onAllNodesWithTag("quickCategory-Food").fetchSemanticsNodes().isNotEmpty()) {
@@ -67,7 +68,7 @@ class TrackerFlowTest {
    if (compose.onAllNodesWithTag("addSearchedCategory").fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
    else compose.onNode(hasText("Food") and hasAnyAncestor(isPopup())).performScrollTo().performClick()
   }
-  compose.onNodeWithTag("manualSave").performScrollTo().performClick()
+  compose.onNodeWithTag("manualSave").performClick()
   compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { dao.snapshot().any { it.merchant==name } } }
   val row=kotlinx.coroutines.runBlocking { dao.snapshot().single { it.merchant==name } }
   org.junit.Assert.assertEquals(12550L,row.amountMinor)

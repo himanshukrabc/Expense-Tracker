@@ -29,8 +29,7 @@ class RemovedAiFeatureTest {
             assertTrue(evidence.exists())
             compose.onNodeWithTag("nav-Import").performClick()
             compose.onNodeWithText("Live SMS").assertExists()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualSave"))
-            compose.onNodeWithTag("manualSave").assertExists()
+            compose.onNodeWithTag("manualEntry").assertExists()
             compose.onNodeWithText("Analyze SMS locally").assertDoesNotExist()
             compose.onNodeWithTag("importLocalModel").assertDoesNotExist()
         } finally { evidence.delete() }

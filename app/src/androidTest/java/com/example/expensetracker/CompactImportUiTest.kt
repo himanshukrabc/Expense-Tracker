@@ -19,10 +19,11 @@ class CompactImportUiTest {
         runBlocking { dao.saveRule(MerchantRule(key,"OUT",name,"Bills")) }
         try {
             compose.onNodeWithTag("nav-Import").performClick()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
+            compose.onNodeWithTag("manualEntry").performClick()
+            compose.onNodeWithTag("manualFields").performScrollToNode(hasTestTag("manualAmount"))
             compose.onNodeWithTag("manualAmount").performTextInput("10.00")
             compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
-            compose.onNodeWithTag("manualSave").performScrollTo().performClick()
+            compose.onNodeWithTag("manualSave").performClick()
             compose.waitUntil(5000) { runBlocking { dao.snapshot().any { it.merchant == name } } }
             val row = runBlocking { dao.snapshot().single { it.merchant == name } }
             assertEquals("Bills",row.tag)
@@ -43,12 +44,13 @@ class CompactImportUiTest {
         val category = "Compact category $suffix"
         try {
             compose.onNodeWithTag("nav-Import").performClick()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("categorySearch"))
+            compose.onNodeWithTag("manualEntry").performClick()
+            compose.onNodeWithTag("manualFields").performScrollToNode(hasTestTag("categorySearch"))
             compose.onNodeWithTag("categorySearch").performClick().performTextInput(category)
             compose.onNodeWithTag("addSearchedCategory").performScrollTo().performClick()
             compose.onNodeWithTag("manualAmount").performScrollTo().performTextInput("125.50")
             compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
-            compose.onNodeWithTag("manualSave").performScrollTo().performClick()
+            compose.onNodeWithTag("manualSave").performClick()
             compose.waitUntil(5000) { runBlocking { dao.snapshot().any { it.merchant == name } } }
             val row = runBlocking { dao.snapshot().single { it.merchant == name } }
             assertEquals(12550L,row.amountMinor)

@@ -80,6 +80,7 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
 
     fun saveManual(amount: String, direction: String, merchant: String, date: String, tag: String, onSaved: () -> Unit) {
         if (saving) return
+        notice = null
         val minor: Long
         val timestamp: Long
         try {
@@ -105,7 +106,7 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
                         com.example.expensetracker.data.MerchantRules.remember(dao, transaction, transaction.merchant!!, category, direction)
                     }
                 }
-                notice = "Manual transaction added. View it on Home for the selected month."
+                notice = "Transaction added."
                 onSaved()
             } catch (e: CancellationException) { throw e
             } catch (_: Exception) { notice = "Could not save. Please try again."
