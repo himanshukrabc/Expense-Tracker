@@ -24,29 +24,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** Isolated preview: applying here never changes the ledger's date filter. */
-@Composable fun PeriodPickerPreview(initialDate: LocalDate) {
-    var date by rememberSaveable { mutableStateOf(initialDate.toString()) }
-    var period by rememberSaveable { mutableStateOf(Period.Month) }
-    var open by rememberSaveable { mutableStateOf(false) }
-    LedgerPanel(Modifier.fillMaxWidth().testTag("pickerPreview")) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Period picker preview", style = MaterialTheme.typography.titleMedium)
-                    Text("Try the new picker", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextButton(onClick = { open = true }, modifier = Modifier.testTag("openPickerPreview")) { Text("Try it") }
-            }
-            Text("${period.name} · ${periodLabel(LocalDate.parse(date), period)}", modifier = Modifier.testTag("previewSelection"),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        }
-    }
-    if(open) UnifiedPeriodSheet(LocalDate.parse(date), period, onDismiss = { open = false }, onApply = { selected, selectedPeriod ->
-        date = selected.toString(); period = selectedPeriod; open = false
-    })
-}
-
 internal fun calendarCells(month: YearMonth): List<LocalDate> {
     val first = periodStart(month.atDay(1), Period.Week)
     return List(42) { first.plusDays(it.toLong()) }
@@ -54,7 +31,7 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun UnifiedPeriodSheet(initialDate: LocalDate, initialPeriod: Period, onDismiss: () -> Unit,
-    onApply: (LocalDate, Period) -> Unit) {
+    onApply: (LocalDate, Period) -> Unit, allowPeriodChange: Boolean = true, latestDate: LocalDate? = null) {
     var draftText by rememberSaveable { mutableStateOf(initialDate.toString()) }
     var period by rememberSaveable { mutableStateOf(initialPeriod) }
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(initialDate).toString()) }
@@ -74,14 +51,14 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
                 Text(if(choosingYear) "Choose year" else "Choose ${period.name.lowercase()}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = onDismiss, modifier = Modifier.testTag("closePeriodSheet")) { Text("Close") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if(allowPeriodChange) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Period.entries.forEach { value ->
                     val active = period == value
                     TextButton(onClick = {
                         period = value; choosingYear = false
                         monthText = YearMonth.from(draft).toString()
                         yearPage = (draft.year / 12 * 12).coerceIn(1, 9988)
-                    }, shape = MaterialTheme.shapes.small, modifier = Modifier.weight(1f).testTag("previewPeriod-${value.name}")
+                    }, shape = MaterialTheme.shapes.small, modifier = Modifier.weight(1f).testTag("sheetPeriod-${value.name}")
                         .semantics { selected = active }, colors = ButtonDefaults.textButtonColors(
                             containerColor = if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = if(active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)) { Text(value.name) }
@@ -93,10 +70,10 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
                 IconButton(enabled = canPrevious, onClick = {
                     if(yearGrid) yearPage = (yearPage - 12).coerceAtLeast(1)
                     else monthText = (if(period == Period.Month) month.minusYears(1) else month.minusMonths(1)).toString()
-                }, modifier = Modifier.testTag("previewPrevious")) { LedgerIcon("Back", "Previous") }
+                }, modifier = Modifier.testTag("pickerPrevious")) { LedgerIcon("Back", "Previous") }
                 TextButton(enabled = !yearGrid, onClick = {
                     choosingYear = true; yearPage = (month.year / 12 * 12).coerceIn(1,9988)
-                }, modifier = Modifier.weight(1f).testTag("previewYearHeading")) {
+                }, modifier = Modifier.weight(1f).testTag("pickerYearHeading")) {
                     Text(if(yearGrid) "$yearPage – ${yearPage + 11}" else if(period == Period.Month) month.year.toString()
                         else month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium)
@@ -105,17 +82,18 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
                 IconButton(enabled = canNext, onClick = {
                     if(yearGrid) yearPage = (yearPage + 12).coerceAtMost(9988)
                     else monthText = (if(period == Period.Month) month.plusYears(1) else month.plusMonths(1)).toString()
-                }, modifier = Modifier.testTag("previewNext")) { LedgerIcon("Next", "Next") }
+                }, modifier = Modifier.testTag("pickerNext")) { LedgerIcon("Next", "Next") }
             }
+            val bodyScroll = key(yearGrid, period) { rememberScrollState() }
             // Fixed body allocation in every mode; only this area scrolls for large fonts/small screens.
-            Column(Modifier.weight(1f).fillMaxWidth().testTag("previewPickerBody").verticalScroll(rememberScrollState()),
+            Column(Modifier.weight(1f).fillMaxWidth().testTag("pickerBody").verticalScroll(bodyScroll),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if(yearGrid) {
                     for(row in 0..3) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for(col in 0..2) {
                             val year = yearPage + row*3 + col
                             PickerCell(year.toString(), if(choosingYear) year == month.year else year == draft.year,
-                                Modifier.weight(1f).heightIn(min = 56.dp).testTag("previewYear-$year")) {
+                                Modifier.weight(1f).heightIn(min = 56.dp).testTag("pickerYear-$year")) {
                                 if(choosingYear) { monthText = YearMonth.of(year, month.monthValue).toString(); choosingYear = false }
                                 else draftText = LocalDate.of(year,1,1).toString()
                             }
@@ -127,7 +105,7 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
                             val number = row*3 + col
                             PickerCell(java.time.Month.of(number).getDisplayName(TextStyle.SHORT, Locale.getDefault()),
                                 draft.year == month.year && draft.monthValue == number,
-                                Modifier.weight(1f).heightIn(min = 56.dp).testTag("previewMonth-$number")) {
+                                Modifier.weight(1f).heightIn(min = 56.dp).testTag("pickerMonth-$number")) {
                                 draftText = LocalDate.of(month.year, number, 1).toString()
                             }
                         }
@@ -143,7 +121,7 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
                     for(row in 0..5) {
                         val week = dates[row*7]
                         val weekSelected = period == Period.Week && periodStart(draft, Period.Week) == week
-                        val rowModifier = if(period == Period.Week) Modifier.testTag("previewWeek-$week")
+                        val rowModifier = if(period == Period.Week) Modifier.testTag("pickerWeek-$week")
                             .semantics(mergeDescendants = true) {
                                 contentDescription = periodLabel(week, Period.Week); selected = weekSelected; role = Role.RadioButton
                             }.clickable(enabled = week.year in 1..9999) { draftText = week.toString() } else Modifier
@@ -155,8 +133,8 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
                                 val selected = period == Period.Day && day == draft
                                 val modifier = Modifier.weight(1f).heightIn(min = 36.dp)
                                 if(period == Period.Day) PickerCell(day.dayOfMonth.toString(), selected,
-                                    modifier.testTag("previewDay-$day").semantics { contentDescription = day.format(DateTimeFormatter.ofPattern("d MMMM yyyy")) },
-                                    muted = YearMonth.from(day) != month, enabled = inBounds) { draftText = day.toString() }
+                                    modifier.testTag("pickerDay-$day").semantics { contentDescription = day.format(DateTimeFormatter.ofPattern("d MMMM yyyy")) },
+                                    muted = YearMonth.from(day) != month, enabled = inBounds && (latestDate == null || day <= latestDate)) { draftText = day.toString() }
                                 else Box(modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                                     Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.bodyMedium,
                                         color = if(weekSelected) MaterialTheme.colorScheme.onPrimaryContainer else if(YearMonth.from(day) == month)
@@ -169,10 +147,10 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onDismiss, modifier = Modifier.testTag("cancelPeriodPreview")) { Text("Cancel") }
-                Text(periodLabel(draft, period), Modifier.weight(1f).testTag("previewDraft"), style = MaterialTheme.typography.bodySmall, maxLines = 2)
-                Button(enabled = !choosingYear, onClick = { onApply(periodStart(draft,period),period) },
-                    modifier = Modifier.testTag("applyPeriodPreview")) { Text("Apply") }
+                TextButton(onClick = onDismiss, modifier = Modifier.testTag("cancelPeriodPicker")) { Text("Cancel") }
+                Text(periodLabel(draft, period), Modifier.weight(1f).testTag("pickerDraft"), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                Button(enabled = !choosingYear && (latestDate == null || draft <= latestDate), onClick = { onApply(periodStart(draft,period),period) },
+                    modifier = Modifier.testTag("applyPeriodPicker")) { Text("Apply") }
             }
         }
     }
@@ -184,7 +162,7 @@ internal fun calendarCells(month: YearMonth): List<LocalDate> {
         modifier = modifier.semantics { selected = active; role = Role.RadioButton }.clickable(enabled = enabled, onClick = onClick)) {
         Box(Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = if(active) FontWeight.SemiBold else FontWeight.Normal,
-                color = if(active) MaterialTheme.colorScheme.onPrimary else if(muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                color = if(!enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = .38f) else if(active) MaterialTheme.colorScheme.onPrimary else if(muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
         }
     }
 }

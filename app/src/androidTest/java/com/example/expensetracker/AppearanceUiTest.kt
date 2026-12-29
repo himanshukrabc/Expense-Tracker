@@ -22,7 +22,7 @@ class AppearanceUiTest {
             theme("Dark")
             compose.onNodeWithTag("nav-Import").performClick()
             compose.onNodeWithTag("importStartDate").performClick()
-            compose.onNodeWithTag("dayPickerDialog").assertExists()
+            compose.onNodeWithTag("unifiedPeriodSheet").assertExists()
             compose.onNodeWithText("Cancel").performClick()
             compose.onNodeWithTag("nav-Analytics").performClick()
             compose.onNodeWithTag("periodPicker").performClick()

@@ -121,9 +121,10 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
     AppearanceButton()
    }
    PeriodTabs(period) { period = it }
-   PeriodNavigation(LocalDate.parse(dateText), period) { dateText = it.toString() }
+   PeriodNavigation(LocalDate.parse(dateText), period) { selected, selectedPeriod ->
+    dateText = selected.toString(); period = selectedPeriod
+   }
   }
-  if(!analytics) item { PeriodPickerPreview(LocalDate.parse(dateText)) }
   item { LedgerPanel(Modifier.fillMaxWidth()) {
    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text("Money spent", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

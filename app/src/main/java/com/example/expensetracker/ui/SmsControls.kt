@@ -71,8 +71,8 @@ import java.math.BigDecimal
         if (feedback.isNotBlank()) Text(feedback, style = MaterialTheme.typography.bodySmall)
 
     } }
-    if(showDate) PeriodPickerDialog(LocalDate.parse(importDate), Period.Day, onDismiss = { showDate = false }, onSelected = {
-        importDate = minOf(it, LocalDate.now()).toString()
+    if(showDate) PeriodPickerDialog(LocalDate.parse(importDate), Period.Day, onDismiss = { showDate = false }, latestDate = LocalDate.now(), onSelected = {
+        importDate = it.toString()
         prefs.edit().putString("importStartDate", importDate).apply()
         showDate = false
     })
