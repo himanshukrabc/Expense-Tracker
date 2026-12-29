@@ -5,8 +5,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.expensetracker.data.TransactionEntity
 import java.time.LocalDate
@@ -21,9 +25,14 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
     val format = DateTimeFormatter.ofPattern("dd MMM yyyy")
     LazyColumn(Modifier.fillMaxSize().testTag("categoryDrilldown"), contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { TextButton(onClick = onBack, modifier = Modifier.testTag("categoryBack")) { Text("‹ Analytics") } }
         item {
-            Text(category, style = MaterialTheme.typography.headlineLarge)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("categoryBack")
+                    .semantics { contentDescription = "Back to Analytics" }) {
+                    Text("←", style = MaterialTheme.typography.headlineMedium)
+                }
+                Text(category, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             Text("${start.format(format)} – ${end.minusDays(1).format(format)}", modifier = Modifier.testTag("categoryPeriod"), style = MaterialTheme.typography.bodySmall)
             val amount = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).format(categoryTotal(rows, flow))
             Text("${if(flow == CategoryFlow.Income) "Inflow" else "Category total"} · $amount", modifier = Modifier.testTag("categoryTotal"), style = MaterialTheme.typography.titleLarge)
