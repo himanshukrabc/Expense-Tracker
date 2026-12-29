@@ -1,9 +1,11 @@
 package com.example.expensetracker.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,11 +87,22 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
  var editId by rememberSaveable { mutableStateOf<Long?>(null) }
  val start = periodStart(LocalDate.parse(dateText), if(analytics) period else Period.Month)
  val end = periodEnd(start, if(analytics) period else Period.Month)
+ var selectedCategory by rememberSaveable(analytics, start.toString(), period.name) { mutableStateOf<String?>(null) }
+ var selectedIncome by rememberSaveable(analytics, start.toString(), period.name) { mutableStateOf(false) }
+ val overviewState = rememberLazyListState()
  val rows = all.filter { transactionDate(it) >= start && transactionDate(it) < end }
  val summary = totals(rows)
  val investment = rows.filter { it.direction == "OUT" && it.treatment == "NORMAL" && it.tag == "Investment" }.fold(BigDecimal.ZERO) { sum, t -> sum + BigDecimal.valueOf(t.amountMinor, 2) }
  val tags = all.map { it.tag } + custom.map { it.name }.filter { name -> all.none { it.tag.equals(name, true) } }
- LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+ if(analytics && selectedCategory != null) {
+  BackHandler { selectedCategory = null }
+  val category = selectedCategory!!
+  val flow = if(selectedIncome) CategoryFlow.Income else CategoryFlow.Spending
+  CategoryTransactionsScreen(category, flow, start, end, categoryTransactions(all, category, flow, start, end),
+   onBack = { selectedCategory = null }, onEdit = { editId = it.id },
+   onApprove = { model.approveTransaction(it.id) }, onExclude = { t, excluded -> model.setExcluded(t.id, excluded) })
+ } else {
+ LazyColumn(state = overviewState, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
   item {
    Text(if(analytics) "Analytics" else "Home", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
    Text(if(analytics) "Understand where your money goes" else "Your month in money")
@@ -111,7 +124,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   if(analytics) {
    val groups = rows.filter { it.treatment != "EXCLUDED" && (it.direction == "OUT" || it.treatment == "REFUND") }.groupBy { it.tag }.mapValues { totals(it.value).let { total -> total.spending + total.allocations } }.toList().sortedByDescending { it.second }
    if(groups.isNotEmpty()) item { Text("Spending by category", style = MaterialTheme.typography.titleLarge) }
-   items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth()) {
+   items(groups) { (tag, value) -> Card(Modifier.fillMaxWidth().testTag("spending-category-$tag").clickable { selectedIncome = false; selectedCategory = tag }) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
      Text("$tag · ${formatted(value)}")
      val max = groups.maxOfOrNull { it.second.abs() } ?: BigDecimal.ONE
@@ -121,7 +134,9 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    val incomeGroups = rows.filter { it.direction == "IN" && it.treatment == "NORMAL" && it.tag !in TagDefaults.nonSpending }.groupBy { it.tag }.toList()
    if(incomeGroups.isNotEmpty()) {
     item { Text("Income by category", style = MaterialTheme.typography.titleLarge) }
-    items(incomeGroups) { (tag, entries) -> Text("$tag · ${formatted(totals(entries).income)}") }
+    items(incomeGroups) { (tag, entries) -> Card(Modifier.fillMaxWidth().testTag("income-category-$tag").clickable { selectedIncome = true; selectedCategory = tag }) {
+     Text("$tag · ${formatted(totals(entries).income)}", Modifier.padding(16.dp))
+    } }
    }
    if(groups.isNotEmpty()) item { SpendingTrend(spendingSeries(rows, start, period), period) }
 
@@ -138,25 +153,12 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
   } }
   val visible = if(needsReview) rows.filter { !it.reviewed } else rows
   if(visible.isEmpty()) item { Text(if(needsReview) "All transactions reviewed this month." else "No transactions here yet. Use Import to add your messages.") }
-  items(visible, key = { it.id }) { t -> Card(Modifier.fillMaxWidth().clickable { editId = t.id }) {
-   Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-     Text(t.merchant ?: "Payment", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-     if(!t.reviewed) Badge(modifier = Modifier.testTag("new-${t.id}"), containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) { Text("New") }
-     Text("${if(t.direction == "IN") "+" else "−"}${money(t.amountMinor)}")
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-     Text("${transactionDate(t)} - ${t.tag}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-     if(!t.reviewed) TextButton(onClick = { model.approveTransaction(t.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.height(32.dp).testTag("approve-${t.id}")) { Text("Approve", style = MaterialTheme.typography.labelMedium) }
-     Box(Modifier.size(width = 48.dp, height = 24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-      Switch(checked = t.treatment == "EXCLUDED", onCheckedChange = { model.setExcluded(t.id, it) },
-       modifier = Modifier.requiredSize(48.dp).scale(0.65f).testTag("exclude-${t.id}").semantics { contentDescription = "Exclude transaction from totals" })
-     }
-    }
-   }
-  } }
+  items(visible, key = { it.id }) { t ->
+   TransactionCard(t, onEdit = { editId = t.id }, onApprove = { model.approveTransaction(t.id) }, onExclude = { model.setExcluded(t.id, it) })
+  }
   }
   if(!analytics) item { Text("Imported entries use SMS receipt time; manual entries use your selected date. Excluded transfers do not affect totals.", style = MaterialTheme.typography.bodySmall) }
+ }
  }
  all.firstOrNull { it.id == editId }?.let { t ->
   var editedName by remember(t.id) { mutableStateOf(t.merchant ?: "Payment") }
