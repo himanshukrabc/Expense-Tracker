@@ -95,7 +95,7 @@ class TrackerFlowTest {
   kotlinx.coroutines.runBlocking { dao.delete(dao.snapshot().single { it.id==id }) }
  }
  @Test fun bottomNavigationAndPeriods() {
-  compose.onNodeWithText("Your month in money").assertIsDisplayed()
+  compose.onNodeWithTag("allTransactions").assertExists()
   compose.onNodeWithText("Analytics", useUnmergedTree=true).performClick()
   compose.onNodeWithText("Understand where your money goes").assertIsDisplayed()
   compose.onNodeWithText("Day").performClick()

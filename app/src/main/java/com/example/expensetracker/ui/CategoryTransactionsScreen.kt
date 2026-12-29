@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -7,6 +8,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,7 +34,17 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("categoryBack")
                     .semantics { contentDescription = "Back to Analytics" }) {
-                    Text("←", style = MaterialTheme.typography.headlineMedium)
+                    val color = MaterialTheme.colorScheme.onSurface
+                    Canvas(Modifier.size(32.dp)) {
+                        val width = size.minDimension * 0.085f
+                        drawCircle(color, radius = size.minDimension * 0.43f, style = Stroke(width = width))
+                        val chevron = Path().apply {
+                            moveTo(size.width * 0.58f, size.height * 0.30f)
+                            lineTo(size.width * 0.39f, size.height * 0.50f)
+                            lineTo(size.width * 0.58f, size.height * 0.70f)
+                        }
+                        drawPath(chevron, color, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
                 }
                 Text(category, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

@@ -103,9 +103,9 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
    onApprove = { model.approveTransaction(it.id) }, onExclude = { t, excluded -> model.setExcluded(t.id, excluded) })
  } else {
  LazyColumn(state = overviewState, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-  item {
-   Text(if(analytics) "Analytics" else "Home", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-   Text(if(analytics) "Understand where your money goes" else "Your month in money")
+  if(analytics) item {
+   Text("Analytics", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+   Text("Understand where your money goes")
   }
   if(analytics) item {
    Row { Period.entries.forEach { value -> TextButton(onClick = { period = value }) { Text(if(period == value) "✓ ${value.name}" else value.name) } } }
