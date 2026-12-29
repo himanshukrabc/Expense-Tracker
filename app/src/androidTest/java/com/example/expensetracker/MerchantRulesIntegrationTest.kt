@@ -14,6 +14,29 @@ class MerchantRulesIntegrationTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private fun date(month: YearMonth) = month.atDay(5).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
+    @Test fun bankNarrationsUseLearnedRulesAndRemainUnapproved() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, ExpenseDatabase::class.java).build()
+        try {
+            val dao = db.transactions()
+            dao.saveRule(MerchantRule("example investments", "OUT", "My investments", "Investment"))
+            val body = "INR 100 debited from Bank XX1234. Info: ACH D- EXAMPLE INVESTMENTS-SIPABC123456. Avl bal INR 900"
+            SmsIngestion.stage(context, body, "TEST", 100000L, db)
+            SmsIngestion.stage(context, body, "TEST", 100001L, db)
+            val investment = dao.snapshot().single()
+            assertEquals("My investments", investment.merchant)
+            assertEquals("Investment", investment.tag)
+            assertEquals(10000L, investment.amountMinor)
+            assertFalse(investment.reviewed)
+            SmsIngestion.stage(context, "We received your payment of INR 500.", "TEST", 200000L, db)
+            SmsIngestion.stage(context, "GROWWINVESTTECH reported your Fund bal Rs.0.000 & Securities bal 0.000.", "TEST", 300000L, db)
+            assertEquals(1, dao.snapshot().size)
+            SmsIngestion.stage(context, "We have received a payment of Rs.1332 against your rental payment. Thank you for renting with Rentomojo.", "TEST", 400000L, db)
+            val rental = dao.snapshot().single { it.merchant == "Rentomojo" }
+            assertEquals("OUT", rental.direction)
+            assertFalse(rental.reviewed)
+        } finally { db.close() }
+    }
+
     @Test fun applyingRulesOnlyChangesTheSelectedDateRange() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, ExpenseDatabase::class.java).build()
         try {
