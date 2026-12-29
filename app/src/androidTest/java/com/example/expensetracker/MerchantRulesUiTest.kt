@@ -19,7 +19,10 @@ class MerchantRulesUiTest {
         val key = MerchantRules.key(source)!!
         val id = runBlocking { dao.insert(TransactionEntity(amountMinor=10000, direction="OUT", merchant=source,
             tag="Bills", accountSuffix=null, reference=null, messageHash=source, originalMessage="INR 100 debited at $source.")) }
+        val older = runBlocking { dao.insert(TransactionEntity(amountMinor=10000, direction="OUT", merchant=source,
+            accountSuffix=null,reference=null,messageHash="$source-older",originalMessage="INR 100 debited at $source.",recordedAt=1)) }
         try {
+            compose.onNodeWithText("Apply rules").assertDoesNotExist()
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(source))
             compose.onNodeWithText(source).performClick()
             compose.onNodeWithTag("transactionName").performTextReplacement("Preferred store")
@@ -28,6 +31,9 @@ class MerchantRulesUiTest {
             compose.waitUntil(5000) { runBlocking { dao.rule(key, "OUT") != null } }
             assertEquals("Preferred store", runBlocking { dao.rule(key, "OUT")?.name })
             assertEquals("Bills", runBlocking { dao.rule(key, "OUT")?.tag })
+            compose.waitUntil(5000) { runBlocking { dao.snapshot().first { it.id == older }.tag == "Bills" } }
+            assertFalse(runBlocking { dao.snapshot().first { it.id == older }.reviewed })
+            compose.onNodeWithText("Apply rules").assertDoesNotExist()
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Preferred store"))
             compose.onNodeWithText("Preferred store").performClick()
             compose.onNodeWithTag("transactionName").performTextReplacement("Updated store")
@@ -40,7 +46,7 @@ class MerchantRulesUiTest {
         } finally {
             runBlocking {
                 dao.deleteRule(key, "OUT")
-                dao.snapshot().firstOrNull { it.id == id }?.let { dao.delete(it) }
+                dao.snapshot().filter { it.id == id || it.id == older }.forEach { dao.delete(it) }
             }
         }
     }

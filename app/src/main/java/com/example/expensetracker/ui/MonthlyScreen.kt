@@ -84,7 +84,6 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
 @Composable private fun LedgerScreen(model: TrackerViewModel, analytics: Boolean) {
  val all by model.transactions.collectAsStateWithLifecycle()
  val custom by model.tags.collectAsStateWithLifecycle()
- val rules by model.rules.collectAsStateWithLifecycle()
  var dateText by rememberSaveable(analytics) { mutableStateOf(LocalDate.now().toString()) }
  var period by rememberSaveable(analytics) { mutableStateOf(Period.Month) }
  var needsReview by rememberSaveable { mutableStateOf(false) }
@@ -140,10 +139,7 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
 
   }
   if (!analytics) {
-  item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-   Text("Transactions", style = MaterialTheme.typography.titleLarge)
-   if(rules.isNotEmpty()) TextButton(enabled = !model.saving, onClick = { model.applyRules(start, end) }, modifier = Modifier.testTag("applyMerchantRules")) { Text("Apply rules") }
-  } }
+  item { Text("Transactions", style = MaterialTheme.typography.titleLarge) }
   model.notice?.let { note -> item { Text(note, style = MaterialTheme.typography.bodySmall) } }
   item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
    FilterChip(selected = !needsReview, onClick = { needsReview = false }, label = { Text("All") }, modifier = Modifier.testTag("allTransactions"))

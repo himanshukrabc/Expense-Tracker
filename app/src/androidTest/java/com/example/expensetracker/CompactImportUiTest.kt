@@ -12,6 +12,29 @@ import org.junit.Test
 class CompactImportUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun manualEntryUsesKnownCategoryByDefault() {
+        val dao = ExpenseDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext).transactions()
+        val name = "Known store ${System.currentTimeMillis()}"
+        val key = MerchantRules.key(name)!!
+        runBlocking { dao.saveRule(MerchantRule(key,"OUT",name,"Bills")) }
+        try {
+            compose.onNodeWithText("Import",useUnmergedTree=true).performClick()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("manualAmount"))
+            compose.onNodeWithTag("manualAmount").performTextInput("10.00")
+            compose.onNodeWithTag("manualMerchant").performScrollTo().performTextInput(name)
+            compose.onNodeWithTag("manualSave").performScrollTo().performClick()
+            compose.waitUntil(5000) { runBlocking { dao.snapshot().any { it.merchant == name } } }
+            val row = runBlocking { dao.snapshot().single { it.merchant == name } }
+            assertEquals("Bills",row.tag)
+            assertFalse(row.reviewed)
+        } finally {
+            runBlocking {
+                dao.snapshot().filter { it.merchant == name }.forEach { dao.delete(it) }
+                dao.deleteRule(key,"OUT")
+            }
+        }
+    }
+
     @Test fun compactFieldsSupportCategoryCreationAndManualEntry() {
         val db = ExpenseDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext)
         val dao = db.transactions()

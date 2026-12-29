@@ -55,6 +55,12 @@ data class MerchantRule(
 interface TransactionDao {
     @Query("SELECT * FROM merchant_rules ORDER BY sourceKey, direction")
     fun observeRules(): Flow<List<MerchantRule>>
+    @Query("SELECT * FROM merchant_rules")
+    suspend fun rulesSnapshot(): List<MerchantRule>
+    @Query("SELECT * FROM transactions WHERE tag = 'Uncategorized'")
+    suspend fun uncategorized(): List<TransactionEntity>
+    @Query("UPDATE transactions SET tag = :tag WHERE id = :id AND tag = 'Uncategorized'")
+    suspend fun assignRuleTag(id: Long, tag: String): Int
     @Query("SELECT * FROM merchant_rules WHERE sourceKey = :sourceKey AND direction = :direction LIMIT 1")
     suspend fun rule(sourceKey: String, direction: String): MerchantRule?
     @Insert(onConflict = OnConflictStrategy.REPLACE)

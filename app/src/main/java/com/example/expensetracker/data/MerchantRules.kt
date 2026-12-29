@@ -28,7 +28,11 @@ object MerchantRules {
         val identity = sourceKey(source) ?: return
         if (direction != source.direction) dao.deleteRule(identity, source.direction)
         if (tag == "Uncategorized") dao.deleteRule(identity, direction)
-        else dao.saveRule(MerchantRule(identity, direction, name, tag))
+        else {
+            val rule = MerchantRule(identity, direction, name, tag)
+            dao.saveRule(rule)
+            applyToPending(dao, dao.uncategorized(), listOf(rule))
+        }
     }
 
     // Only unambiguous assignments are learned; never use the edited display name as an SMS identity.
@@ -59,21 +63,31 @@ object MerchantRules {
     suspend fun categorizeMonth(db: ExpenseDatabase, month: YearMonth): Int =
         categorizeRange(db, month.atDay(1), month.plusMonths(1).atDay(1))
 
+    suspend fun categorizeAll(db: ExpenseDatabase): Int = db.withTransaction {
+        val dao = db.transactions()
+        applyToPending(dao, dao.uncategorized(), dao.rulesSnapshot())
+    }
+
     suspend fun categorizeRange(db: ExpenseDatabase, start: LocalDate, end: LocalDate): Int = db.withTransaction {
         require(end > start)
         val zone = ZoneId.systemDefault()
         val since = start.atStartOfDay(zone).toInstant().toEpochMilli()
         val until = end.atStartOfDay(zone).toInstant().toEpochMilli()
         val dao = db.transactions()
+        applyToPending(dao, dao.uncategorized().filter { it.recordedAt >= since && it.recordedAt < until }, dao.rulesSnapshot())
+    }
+
+    private suspend fun applyToPending(dao: TransactionDao, rows: List<TransactionEntity>, rules: List<MerchantRule>): Int {
+        if(rules.isEmpty() || rows.isEmpty()) return 0
+        val byIdentity = rules.associateBy { it.sourceKey to it.direction }
         var changed = 0
-        dao.snapshot().filter { it.recordedAt >= since && it.recordedAt < until && it.tag == "Uncategorized" }.forEach { t ->
-            val rule = sourceKey(t)?.let { dao.rule(it, t.direction) }
-            if (rule != null) {
+        rows.forEach { t ->
+            val rule = sourceKey(t)?.let { byIdentity[it to t.direction] }
+            if (rule != null && dao.assignRuleTag(t.id, rule.tag) > 0) {
                 dao.addTag(TagEntity(rule.tag))
-                dao.setTag(t.id, rule.tag)
                 changed++
             }
         }
-        changed
+        return changed
     }
 }

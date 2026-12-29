@@ -26,19 +26,6 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
             } catch (_: Exception) { notice = "Could not approve transaction. Please try again." }
         }
     }
-    val rules = dao.observeRules().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    fun applyRules(start: java.time.LocalDate, end: java.time.LocalDate) {
-        if (saving) return
-        saving = true
-        viewModelScope.launch {
-            try {
-                val count = com.example.expensetracker.data.MerchantRules.categorizeRange(ExpenseDatabase.get(getApplication()), start, end)
-                notice = "$count transactions categorized for $start to ${end.minusDays(1)}."
-            } catch (e: CancellationException) { throw e
-            } catch (_: Exception) { notice = "Could not apply rules. Please try again."
-            } finally { saving = false }
-        }
-    }
     val tags = dao.observeTags().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun setTag(id: Long, raw: String) {
         val cleaned = raw.trim().take(40)
@@ -82,6 +69,15 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
     var saving by mutableStateOf(false)
         private set
 
+    init {
+        viewModelScope.launch {
+            try {
+                com.example.expensetracker.data.MerchantRules.categorizeAll(ExpenseDatabase.get(getApplication()))
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { notice = "Could not apply saved categories. Reopen the app to retry." }
+        }
+    }
+
     fun saveManual(amount: String, direction: String, merchant: String, date: String, tag: String, onSaved: () -> Unit) {
         if (saving) return
         val minor: Long
@@ -98,10 +94,12 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
                 val db = ExpenseDatabase.get(getApplication())
                 db.withTransaction {
                     dao.addTag(com.example.expensetracker.data.TagEntity(category))
+                    val typedName = merchant.trim().take(100).ifBlank { "Manual payment" }
+                    val rule = if(category == "Uncategorized") com.example.expensetracker.data.MerchantRules.key(typedName)?.let { dao.rule(it, direction) } else null
                     val transaction = TransactionEntity(amountMinor = minor, direction = direction,
-                        merchant = merchant.trim().take(100).ifBlank { "Manual payment" }, accountSuffix = null, reference = null,
+                        merchant = typedName, accountSuffix = null, reference = null,
                         messageHash = "manual:" + java.util.UUID.randomUUID().toString(), originalMessage = "Added manually",
-                        recordedAt = timestamp, tag = category)
+                        recordedAt = timestamp, tag = rule?.tag ?: category)
                     dao.insert(transaction)
                     if (category != "Uncategorized") {
                         com.example.expensetracker.data.MerchantRules.remember(dao, transaction, transaction.merchant!!, category, direction)
