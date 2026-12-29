@@ -37,7 +37,6 @@ fun CategoryTransactionsScreen(category: String, flow: CategoryFlow, start: Loca
                     val color = MaterialTheme.colorScheme.onSurface
                     Canvas(Modifier.size(32.dp)) {
                         val width = size.minDimension * 0.085f
-                        drawCircle(color, radius = size.minDimension * 0.43f, style = Stroke(width = width))
                         val chevron = Path().apply {
                             moveTo(size.width * 0.58f, size.height * 0.30f)
                             lineTo(size.width * 0.39f, size.height * 0.50f)

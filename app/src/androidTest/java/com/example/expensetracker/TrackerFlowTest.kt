@@ -97,7 +97,7 @@ class TrackerFlowTest {
  @Test fun bottomNavigationAndPeriods() {
   compose.onNodeWithTag("allTransactions").assertExists()
   compose.onNodeWithText("Analytics", useUnmergedTree=true).performClick()
-  compose.onNodeWithText("Understand where your money goes").assertIsDisplayed()
+  compose.onNodeWithText("Day").assertIsDisplayed()
   compose.onNodeWithText("Day").performClick()
   compose.onNodeWithText("✓ Day").assertIsDisplayed()
   compose.onNodeWithText("Week").performClick()
