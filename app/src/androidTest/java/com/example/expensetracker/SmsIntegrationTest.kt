@@ -49,7 +49,7 @@ class SmsIntegrationTest {
   old.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transactions_messageHash ON transactions (messageHash)")
   old.execSQL("INSERT INTO transactions (amountMinor,direction,messageHash,originalMessage,recordedAt) VALUES (50000,'OUT','test','sample',1)")
   old.version = 1; old.close()
-  val db = Room.databaseBuilder(context, ExpenseDatabase::class.java, name).addMigrations(ExpenseDatabase.MIGRATION_1_2, ExpenseDatabase.MIGRATION_2_3, ExpenseDatabase.MIGRATION_3_4, ExpenseDatabase.MIGRATION_4_5).build()
+  val db = Room.databaseBuilder(context, ExpenseDatabase::class.java, name).addMigrations(ExpenseDatabase.MIGRATION_1_2, ExpenseDatabase.MIGRATION_2_3, ExpenseDatabase.MIGRATION_3_4, ExpenseDatabase.MIGRATION_4_5, ExpenseDatabase.MIGRATION_5_6).build()
   assertEquals(50000L, db.transactions().snapshot().single().amountMinor)
   assertEquals("NORMAL", db.transactions().snapshot().single().treatment)
   val review = SmsReview("sample", "pending INR 500", "TEST", 1, "pending")

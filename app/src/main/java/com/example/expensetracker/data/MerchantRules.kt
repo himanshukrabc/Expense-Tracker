@@ -17,7 +17,9 @@ object MerchantRules {
     fun sourceKey(transaction: TransactionEntity): String? = if (transaction.originalMessage == "Added manually") {
         key(transaction.merchant)
     } else {
-        key((SmsParser.parse(transaction.originalMessage) as? ParseResult.Success)?.transaction?.merchant)
+        key(if(transaction.source == "EMAIL")
+            (com.example.expensetracker.email.CardEmailParser.parseEvidence(transaction.originalMessage) as? com.example.expensetracker.email.EmailParseResult.Purchase)?.value?.transaction?.merchant
+        else (SmsParser.parse(transaction.originalMessage) as? ParseResult.Success)?.transaction?.merchant)
     }
 
     fun inMonth(transaction: TransactionEntity, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()) =

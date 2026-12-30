@@ -33,7 +33,7 @@ class ReviewMigrationTest {
         old.version = 4
         old.close()
         var db = Room.databaseBuilder(context, ExpenseDatabase::class.java, name)
-            .addMigrations(ExpenseDatabase.MIGRATION_4_5).build()
+            .addMigrations(ExpenseDatabase.MIGRATION_4_5, ExpenseDatabase.MIGRATION_5_6).build()
         try {
             val history = db.transactions().snapshot().single()
             assertTrue(history.reviewed)

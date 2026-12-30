@@ -99,7 +99,7 @@ class TrackerViewModel(application: Application) : AndroidViewModel(application)
                     val rule = if(category == "Uncategorized") com.example.expensetracker.data.MerchantRules.key(typedName)?.let { dao.rule(it, direction) } else null
                     val transaction = TransactionEntity(amountMinor = minor, direction = direction,
                         merchant = typedName, accountSuffix = null, reference = null,
-                        messageHash = "manual:" + java.util.UUID.randomUUID().toString(), originalMessage = "Added manually",
+                        messageHash = "manual:" + java.util.UUID.randomUUID().toString(), originalMessage = "Added manually", source = "MANUAL",
                         recordedAt = timestamp, tag = rule?.tag ?: category)
                     dao.insert(transaction)
                     if (category != "Uncategorized") {

@@ -28,6 +28,8 @@ data class TransactionEntity(
     @androidx.room.ColumnInfo(defaultValue = "'Uncategorized'") val tag: String = "Uncategorized",
     val recordedAt: Long = System.currentTimeMillis(),
     @androidx.room.ColumnInfo(defaultValue = "0") val reviewed: Boolean = false,
+    @androidx.room.ColumnInfo(defaultValue = "'SMS'") val source: String = "SMS",
+    val importNote: String? = null,
 )
 
 @Entity(tableName = "sms_review")
@@ -51,8 +53,23 @@ data class MerchantRule(
     val tag: String,
 )
 
+@Entity(tableName = "email_imports")
+data class EmailImport(
+    @PrimaryKey val key: String,
+    val mailbox: String,
+    val messageId: String,
+    val state: String,
+    val transactionId: Long?,
+    val reason: String?,
+)
+
 @Dao
 interface TransactionDao {
+    @Query("SELECT * FROM email_imports WHERE `key` = :key LIMIT 1")
+    suspend fun emailImport(key: String): EmailImport?
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun recordEmail(value: EmailImport)
+
     @Query("SELECT * FROM merchant_rules ORDER BY sourceKey, direction")
     fun observeRules(): Flow<List<MerchantRule>>
     @Query("SELECT * FROM merchant_rules")
@@ -101,11 +118,20 @@ interface TransactionDao {
     suspend fun delete(transaction: TransactionEntity)
 }
 
-@Database(entities = [TransactionEntity::class, SmsReview::class, TagEntity::class, MerchantRule::class], version = 5, exportSchema = true)
+@Database(entities = [TransactionEntity::class, SmsReview::class, TagEntity::class, MerchantRule::class, EmailImport::class], version = 6, exportSchema = true)
 abstract class ExpenseDatabase : RoomDatabase() {
     abstract fun transactions(): TransactionDao
 
     companion object {
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN source TEXT NOT NULL DEFAULT 'SMS'")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN importNote TEXT")
+                db.execSQL("UPDATE transactions SET source = 'MANUAL' WHERE originalMessage = 'Added manually'")
+                db.execSQL("CREATE TABLE IF NOT EXISTS email_imports (`key` TEXT NOT NULL, mailbox TEXT NOT NULL, messageId TEXT NOT NULL, state TEXT NOT NULL, transactionId INTEGER, reason TEXT, PRIMARY KEY(`key`))")
+            }
+        }
+
         val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN reviewed INTEGER NOT NULL DEFAULT 0")
@@ -133,7 +159,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
         @Volatile private var instance: ExpenseDatabase? = null
         fun get(context: Context): ExpenseDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, ExpenseDatabase::class.java, "expenses.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { instance = it }
         }
     }
 }

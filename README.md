@@ -14,7 +14,7 @@ Every transaction has one category. Defaults include Food, Entertainment, Commut
 
 Excluded transfers do not affect totals. Refunds reduce spending rather than increase income. Outgoing Savings, Investment, and CC (credit-card repayment) transactions appear as allocations, separately from spending. Net cash flow is income minus spending minus allocations. Category cards include outgoing allocations alongside other spending categories.
 
-Imported transaction dates are SMS receipt dates; manual entries use the selected transaction date. Calendar periods use the phone's local timezone, including Monday-start weeks spanning year boundaries. Old transactions migrate to Uncategorized without data loss. Source evidence and treatment controls remain available in Import's unresolved-message workflow. Automatic transfer pairing and refund-to-purchase linking remain future work.
+SMS imports use receipt dates; Gmail purchases use the transaction date in the alert; manual entries use the selected transaction date. Calendar periods use the phone's local timezone, including Monday-start weeks spanning year boundaries. Old transactions migrate to Uncategorized without data loss. Source evidence and treatment controls remain available in Import's unresolved-message workflow. Automatic transfer pairing and refund-to-purchase linking remain future work.
 
 ## Run
 
@@ -32,7 +32,7 @@ Some existing workspace build caches have stalled file reads. The current milest
 
 SMS access is opt-in. Background workers recheck permissions, and live capture can be stopped in Import. Repeated import and duplicate-reference checks avoid double counting. Resolved source identities remain as tombstones, so reimport does not resurrect deleted imports. Unresolved alerts retained by the earlier review-only version are converted when a recognized message is reimported.
 
-Data is app-private, backups are disabled, and there are no internet or analytics permissions. Database-level encryption has not been added. Use synthetic/anonymized messages while testing. Store distribution with SMS access requires the applicable Google Play permission declaration and review.
+Data is app-private and backups are disabled. Internet access is used for Google authorization and Gmail requests; no app analytics integration is configured. SMS parsing remains on-device and works without Gmail. Database-level encryption has not been added. Use synthetic/anonymized messages while testing. Store distribution with SMS access requires the applicable Google Play permission declaration and review.
 
 ## Tests
 
@@ -66,7 +66,7 @@ For the authorized Samsung rollout, December 2026 produced 44 rules. Applying th
 
 ## Transaction approval
 
-Room schema 5 adds persistent reviewed status. Upgrade 4→5 marks all existing transactions reviewed without changing their other fields. Every newly saved transaction, including live SMS, first-time historical imports, and manual entries, starts unreviewed even when a merchant rule assigns a category. Home shows a New badge, an Approve button, and a Needs review filter with a count for the selected period. Needs category has been removed. Approval clears the badge and pending filter; edits, exclusion, and rule application do not approve transactions. New transactions remain included in totals under the existing spending/exclusion rules. Reimporting an approved transaction does not reset its status.
+Room schema 5 adds persistent reviewed status. Upgrade 4→5 marks all existing transactions reviewed without changing their other fields. Every newly saved transaction, including live SMS, Gmail purchases, first-time historical imports, and manual entries, starts unreviewed even when a merchant rule assigns a category. Home shows a New badge, an Approve button, and a Needs review filter with a count for the selected period. Needs category has been removed. Approval clears the badge and pending filter; edits, exclusion, and rule application do not approve transactions. New transactions remain included in totals under the existing spending/exclusion rules. Reimporting an approved transaction does not reset its status.
 
 ## Analytics category drill-down
 
@@ -81,3 +81,11 @@ Import uses compact outlined inputs without extra floating-label space, denser q
 Rule application is automatic: live/history SMS uses rules on ingestion; the tracker backfills matching Uncategorized history at startup; and saving a user assignment immediately fills matching Uncategorized entries across history. A guarded SQL update protects existing assignments. Manual entries with no chosen category also use a matching saved rule by default. Automatic categorization never approves a transaction.
 
 Transaction cards use tappable Included / Excluded text instead of a switch. Tapping changes whether the transaction counts in totals, independently of approval; restoring a refund keeps its prior refund treatment.
+
+## Gmail imports
+
+Import → Gmail supports SBI Card purchase alerts from `onlinesbicard@sbicard.com`. Connect a Google account with read-only Gmail authorization, select a start date, and tap Import emails. The Android OAuth client must be registered first; follow [GMAIL-SETUP.md](GMAIL-SETUP.md). Imports are user-triggered, not background polling.
+
+Gmail message IDs prevent repeat imports. The parser targets the purchase sentence rather than advertisement amounts, and records the purchase date. Purchases use saved merchant/category rules and begin unreviewed. Card repayments, statements, and unsupported formats aren't added as purchases. Potential SMS/email duplicates without a strong reference are added excluded, with a review note; include them only if they are separate purchases.
+
+Room schema 6 adds source/import-note fields and an email-import ledger through a non-destructive migration. Existing amounts, directions, dates, names, categories, treatments, and reviewed status are retained. Transaction details show Original email for Gmail entries. No private mail fixtures or OAuth secrets are included in the project.

@@ -31,6 +31,7 @@ fun TransactionCard(t: TransactionEntity, onEdit: () -> Unit, onApprove: () -> U
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer) { Text("New") }
                 Text("${if(t.direction == "IN") "+" else "−"}${money(t.amountMinor)}", style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp), color = if(t.direction == "IN" && t.treatment != "EXCLUDED") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             }
+            if(t.importNote != null && t.treatment == "EXCLUDED") Text(t.importNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("${transactionDate(t)} - ${t.tag}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if(!t.reviewed) TextButton(onClick = onApprove, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),

@@ -38,11 +38,14 @@ object SmsIngestion {
                         it.accountSuffix == parsed.accountSuffix && it.amountMinor == parsed.amountMinor && it.direction == parsed.direction.name)
                 }
                 val rule = MerchantRules.key(parsed.merchant)?.let { db.transactions().rule(it, parsed.direction.name) }
+                val possible = CrossSourceDuplicates.possible(parsed,
+                    java.time.Instant.ofEpochMilli(date).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), db.transactions().snapshot(), "EMAIL")
                 if (!duplicate) db.transactions().insert(TransactionEntity(
                     amountMinor = parsed.amountMinor, direction = parsed.direction.name,
                     merchant = rule?.name ?: parsed.merchant, accountSuffix = parsed.accountSuffix,
                     reference = parsed.reference, messageHash = key, originalMessage = body,
-                    recordedAt = date, tag = rule?.tag ?: "Uncategorized"))
+                    recordedAt = date, tag = rule?.tag ?: "Uncategorized",
+                    treatment = if(possible != null) "EXCLUDED" else "NORMAL", importNote = if(possible != null) CrossSourceDuplicates.NOTE else null))
                 db.transactions().stage(SmsReview(key, body, sender, date, "Imported", resolved = true))
                 db.transactions().resolve(key)
                 nearby?.let { db.transactions().resolve(it) }

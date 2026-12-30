@@ -201,7 +201,8 @@ private fun formatted(value: BigDecimal): String = java.text.NumberFormat.getCur
     if(chosen == "Uncategorized" && suggestion != "Uncategorized") item {
      SuggestionChip(onClick = { chosen = suggestion }, label = { Text("Use $suggestion") }, modifier = Modifier.testTag("categorySuggestion"))
     }
-    item { HorizontalDivider(); Text(if(t.originalMessage == "Added manually") "Entry source" else "Original SMS", style = MaterialTheme.typography.titleSmall); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
+    t.importNote?.let { note -> item { Text(note, style = MaterialTheme.typography.bodySmall) } }
+    item { HorizontalDivider(); Text(if(t.originalMessage == "Added manually") "Entry source" else if(t.source == "EMAIL") "Original email" else "Original SMS", style = MaterialTheme.typography.titleSmall); Text(t.originalMessage, style = MaterialTheme.typography.bodySmall) }
    } },
    confirmButton = { TextButton(enabled = editedName.isNotBlank() && chosen.isNotBlank(), onClick = { model.updateDetails(t.id, editedName, chosen, editedDirection) { editId = null } }) { Text("Save changes") } },
    dismissButton = { TextButton(onClick = { editId = null }) { Text("Cancel") } })

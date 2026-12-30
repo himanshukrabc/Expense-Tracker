@@ -25,6 +25,7 @@ fun ImportScreen(onAdd: () -> Unit) {
     AppearanceButton()
    } }
    item { SmsControls() }
+   item { GmailControls() }
    item { ManualEntryAction(onAdd) }
   }
 }

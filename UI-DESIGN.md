@@ -4,7 +4,7 @@ The selected design uses a near-black canvas (`#05070B`), slate surfaces (`#1115
 
 The appearance icon opens System / Light / Dark. The preference is stored locally and survives activity recreation. System is the default. Status and navigation bar icon contrast follows the selected appearance.
 
-Home emphasizes Money spent, with Inflow and Investment beneath it. Compact transaction cards retain the New badge, Approve action, and tappable Included / Excluded status. The compact Add button opens manual entry directly. Analytics uses bordered category cards with drill-down arrows and a spending-share bar; Investment, Savings, and CC show “Outside spending total” instead of a spending-share bar. The Import page contains SMS import and a compact action for manual entry.
+Home emphasizes Money spent, with Inflow and Investment beneath it. Compact transaction cards retain the New badge, Approve action, and tappable Included / Excluded status. The compact Add button opens manual entry directly. Analytics uses bordered category cards with drill-down arrows and a spending-share bar; Investment, Savings, and CC show “Outside spending total” instead of a spending-share bar. The Import page contains SMS import, a Gmail connection/import card, and a compact action for manual entry.
 
 Both ledger screens retain Day / Week / Month / Year controls, previous/next navigation, and period-specific pickers. Manual and import dates use the same themed calendar dialog. Import dates later than today are disabled.
 
@@ -29,3 +29,7 @@ The optional local-model preview, model importer, and LiteRT-LM runtime have bee
 ## Manual-entry sheet
 
 Home's outlined Add button and Import's Add transaction row open the same manual-entry bottom sheet. The form emphasizes the INR amount, provides a two-part Money out / Money in control, merchant input, usage-ranked category shortcuts with search/add, and a date row using the unified picker. Save transaction stays in the footer while fields scroll. Validation errors keep the sheet open; a successful save closes it and preserves the unapproved transaction flow. Cancel discards the unsaved draft. Rotation retains the in-progress fields.
+
+## Gmail import card
+
+The Gmail card uses the same bordered panel and date sheet as SMS import. It shows the supported SBI Card alert source, Connect Gmail / Import emails, Setup, a date selector, progress, and an import summary. The consent dialog explains mailbox-wide read authorization and the app's narrower sender/subject filtering. Unsupported formats are reported in the summary; possible cross-source duplicates appear as excluded New entries on Home. Email-backed transactions retain the existing editor and approval actions, with Original email evidence.
